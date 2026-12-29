@@ -32,12 +32,17 @@ export function SideSheet({
     if (!dialog) {
       return;
     }
+    const opener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) {
       dialog.showModal();
     }
     return () => {
       if (dialog.open) {
         dialog.close();
+      }
+      if (opener?.isConnected) {
+        opener.focus({ preventScroll: true });
       }
     };
   }, [open]);
@@ -52,6 +57,7 @@ export function SideSheet({
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }}
       onClick={(event) => {

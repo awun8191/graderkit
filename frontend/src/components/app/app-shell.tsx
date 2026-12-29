@@ -17,7 +17,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <TopbarActionContext.Provider value={setAction}>
       <a
         href="#main-content"
-        className="sr-only z-[200] rounded-[10px] bg-accent px-4 py-2.5 text-[13.5px] font-semibold text-accent-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        className="fixed -top-20 left-4 z-[200] rounded-[10px] bg-accent px-4 py-2.5 text-[13.5px] font-semibold leading-[20px] text-accent-ink shadow-[var(--shadow-soft)] focus:top-[72px] md:left-[268px]"
       >
         Skip to content
       </a>

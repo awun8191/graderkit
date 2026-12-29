@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import {
   DatabaseIcon,
@@ -390,6 +390,91 @@ function SidebarFallback() {
   );
 }
 
+function MobileMenu({
+  open,
+  onClose,
+  pathname,
+}: {
+  open: boolean;
+  onClose: () => void;
+  pathname: string;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const dialog = dialogRef.current;
+    if (!dialog) {
+      return;
+    }
+    const opener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+    closeRef.current?.focus({ preventScroll: true });
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (dialog.open) {
+        dialog.close();
+      }
+      if (opener?.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, [open]);
+
+  if (!open) {
+    return null;
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Main menu"
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === dialogRef.current) {
+          onClose();
+        }
+      }}
+      className="gk-layer inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-[min(88vw,340px)] max-w-none overflow-hidden rounded-l-[26px] border-y-0 border-r-0 bg-surface md:hidden"
+    >
+      <div className="flex h-full min-h-0 flex-col px-4 pb-5 pt-5">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-1.5 pb-5">
+          <Wordmark onClick={onClose} tone="ink" compact />
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="inline-flex size-11 items-center justify-center rounded-[12px] border border-line-strong text-ink"
+          >
+            <XIcon size={18} />
+          </button>
+        </div>
+        <SidebarContent
+          pathname={pathname}
+          onNavigate={onClose}
+          tone="surface"
+          showBrand={false}
+        />
+      </div>
+    </dialog>
+  );
+}
+
 export function Sidebar({
   mobileOpen,
   onCloseMobile,
@@ -403,62 +488,12 @@ export function Sidebar({
     onCloseMobile();
   }, [pathname, onCloseMobile]);
 
-  useEffect(() => {
-    if (!mobileOpen) {
-      return;
-    }
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onCloseMobile();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previous;
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [mobileOpen, onCloseMobile]);
-
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-shell px-4 pb-5 pt-7 text-shell-ink md:flex">
         <SidebarContent pathname={pathname} />
       </aside>
-      {mobileOpen ? (
-        <>
-          <div
-            aria-hidden="true"
-            onClick={onCloseMobile}
-            className="fixed inset-0 z-40 bg-overlay md:hidden"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Main menu"
-            className="fixed inset-y-0 right-0 z-50 flex w-[min(88vw,340px)] flex-col rounded-l-[26px] bg-surface px-4 pb-5 pt-5 shadow-[var(--shadow-pop)] md:hidden"
-          >
-            <div className="flex shrink-0 items-center justify-between gap-3 px-1.5 pb-5">
-              <Wordmark onClick={onCloseMobile} tone="ink" compact />
-              <button
-                type="button"
-                onClick={onCloseMobile}
-                aria-label="Close menu"
-                className="inline-flex size-11 items-center justify-center rounded-[12px] border border-line-strong text-ink"
-              >
-                <XIcon size={18} />
-              </button>
-            </div>
-            <SidebarContent
-              pathname={pathname}
-              onNavigate={onCloseMobile}
-              tone="surface"
-              showBrand={false}
-            />
-          </div>
-        </>
-      ) : null}
+      <MobileMenu open={mobileOpen} onClose={onCloseMobile} pathname={pathname} />
     </>
   );
 }

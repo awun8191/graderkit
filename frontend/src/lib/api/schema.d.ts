@@ -635,6 +635,7 @@ export interface components {
             latency_ms: number;
             error?: string | null;
         };
+        /** @description A chat-capable model from the provider's live model catalog */
         ProviderModel: {
             /** @description Model ID to send to the provider */
             id: string;
@@ -1277,7 +1278,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Models from the provider */
+            /** @description Chat-capable models from the provider's live catalog */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1592,6 +1593,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

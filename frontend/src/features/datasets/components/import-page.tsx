@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type DragEvent, type ReactNode } from "react";
 
-import { PageHeader } from "@/components/app/page-header";
+import { MissingResource, PageHeader } from "@/components/app/page-header";
 import { TopbarAction } from "@/components/app/topbar-action";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/toast";
 import {
   ApiError,
   describeError,
+  isNotFound,
   type CsvPreview,
   type ImportResult,
 } from "@/lib/api/client";
@@ -98,6 +99,18 @@ export function ImportPage({ projectId }: { projectId: number }) {
 
   const datasets = datasetsQuery.data ?? [];
   const pending = createDataset.isPending || importCsv.isPending;
+
+  if (datasetsQuery.isError && isNotFound(datasetsQuery.error)) {
+    return (
+      <MissingResource
+        kicker="Not found"
+        title="This project does not exist."
+        description="Check the project ID or return to the project list."
+        href="/projects"
+        linkLabel="Back to projects"
+      />
+    );
+  }
 
   async function loadFile(nextFile: File) {
     setFile(nextFile);

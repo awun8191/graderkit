@@ -37,6 +37,8 @@ export function Dialog({
     if (!dialog) {
       return;
     }
+    const opener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) {
       dialog.showModal();
     }
@@ -48,6 +50,9 @@ export function Dialog({
     return () => {
       if (dialog.open) {
         dialog.close();
+      }
+      if (opener?.isConnected) {
+        opener.focus({ preventScroll: true });
       }
     };
   }, [initialFocusSelector, open]);
@@ -63,6 +68,7 @@ export function Dialog({
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }}
       onClick={(event) => {

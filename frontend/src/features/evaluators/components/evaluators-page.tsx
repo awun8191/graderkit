@@ -269,7 +269,7 @@ export function EvaluatorsPage({ projectId }: { projectId: number }) {
     },
   ];
 
-  if (evaluatorsQuery.isError && isNotFound(evaluatorsQuery.error)) {
+  if (projectQuery.isError && isNotFound(projectQuery.error)) {
     return (
       <MissingResource
         kicker="Not found"

@@ -25,39 +25,38 @@ export function buildBreadcrumbs(pathname: string): string[] {
     }
     const section = rest[0];
     if (section === "data") {
-      crumbs.push("Data");
-      if (rest[1] === "import") {
-        crumbs.push("Import");
+      if (rest.length === 1) {
+        return [...crumbs, "Data"];
       }
-      return crumbs;
+      if (rest.length === 2 && rest[1] === "import") {
+        return [...crumbs, "Data", "Import"];
+      }
+      return ["Workspace", "Page not found"];
     }
     if (section === "evaluators") {
-      crumbs.push("Evaluators");
-      if (rest[1]) {
-        crumbs.push(padNumber(rest[1], 2));
+      if (rest.length === 1) {
+        return [...crumbs, "Evaluators"];
       }
-      return crumbs;
+      if (rest.length === 2 && /^\d+$/.test(rest[1])) {
+        return [...crumbs, "Evaluators", padNumber(rest[1], 2)];
+      }
+      return ["Workspace", "Page not found"];
     }
     if (section === "runs") {
-      if (rest[1]) {
-        crumbs.push("Runs", `Run ${rest[1]}`);
-      } else {
-        crumbs.push("Runs");
+      if (rest.length === 1) {
+        return [...crumbs, "Runs"];
       }
-      return crumbs;
+      if (rest.length === 2 && /^\d+$/.test(rest[1])) {
+        return [...crumbs, "Runs", `Run ${rest[1]}`];
+      }
+      return ["Workspace", "Page not found"];
     }
-    return [...crumbs, ...rest.map((part) => part.replace(/-/g, " "))];
+    return ["Workspace", "Page not found"];
   }
-  if (pathname.startsWith("/projects")) {
+  if (pathname === "/projects" || pathname === "/projects/") {
     return ["Workspace", "Projects"];
   }
-  return [
-    "Workspace",
-    ...pathname
-      .split("/")
-      .filter(Boolean)
-      .map((part) => part.replace(/-/g, " ")),
-  ];
+  return ["Workspace", "Page not found"];
 }
 
 export function Topbar({
