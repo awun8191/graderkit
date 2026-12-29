@@ -1,17 +1,17 @@
-name: evalshelf
+name: graderkit
 
 services:
   api:
     build:
       context: ./backend
     environment:
-      EVALSHELF_ENV: ${EVALSHELF_ENV:-production}
-      EVALSHELF_DATA_DIR: /data
-      EVALSHELF_LOG_LEVEL: ${EVALSHELF_LOG_LEVEL:-info}
+      GRADERKIT_ENV: ${GRADERKIT_ENV:-production}
+      GRADERKIT_DATA_DIR: /data
+      GRADERKIT_LOG_LEVEL: ${GRADERKIT_LOG_LEVEL:-info}
     volumes:
-      - evalshelf_data:/data
+      - graderkit_data:/data
     ports:
-      - "127.0.0.1:${EVALSHELF_API_PORT:-8000}:8000"
+      - "127.0.0.1:${GRADERKIT_API_PORT:-8000}:8000"
     healthcheck:
       test:
         [
@@ -30,13 +30,13 @@ services:
     build:
       context: ./frontend
     environment:
-      EVALSHELF_API_URL: http://api:8000
+      GRADERKIT_API_URL: http://api:8000
     ports:
-      - "127.0.0.1:${EVALSHELF_WEB_PORT:-3000}:3000"
+      - "127.0.0.1:${GRADERKIT_WEB_PORT:-3000}:3000"
     depends_on:
       api:
         condition: service_healthy
     restart: unless-stopped
 
 volumes:
-  evalshelf_data:
+  graderkit_data:

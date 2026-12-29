@@ -1,4 +1,4 @@
-# evalshelf
+# graderkit
 
 **Local-first LLM evaluation.** Store a provider key, import questions and AI
 responses from a CSV, and score each response against your system
@@ -30,8 +30,8 @@ instructions with a judge model.
 You need Docker with Docker Compose.
 
 ```bash
-git clone https://github.com/awun8191/evalshelf.git
-cd evalshelf
+git clone https://github.com/awun8191/graderkit.git
+cd graderkit
 ./scripts/run.sh
 ```
 
@@ -44,7 +44,7 @@ On Windows PowerShell:
 Open <http://localhost:3000>. The API docs are at
 <http://localhost:8000/api/v1/docs>. Both ports bind to loopback only.
 
-The data lives in the `evalshelf_data` Docker volume. Stop with `Ctrl+C`.
+The data lives in the `graderkit_data` Docker volume. Stop with `Ctrl+C`.
 
 ## Documents
 
@@ -58,7 +58,7 @@ The data lives in the `evalshelf_data` Docker volume. Stop with `Ctrl+C`.
 ## Repository layout
 
 ```
-evalshelf/
+graderkit/
 ├── backend/      FastAPI, SQLAlchemy, Alembic, SQLite (Python 3.14)
 ├── frontend/     Next.js 16, React 19, Tailwind CSS 4 (TypeScript)
 ├── docs/         Plan, ERD, OpenAPI contract, design guide
@@ -98,7 +98,7 @@ The detailed task list and acceptance rules are in `docs/plan.md` section 6.
 
 ## Security and privacy
 
-- EvalShelf is for one local user. It has no login. Do not expose the ports
+- GraderKit is for one local user. It has no login. Do not expose the ports
   to a network.
 - API keys are encrypted at rest. The vault starts locked and the derived key
   lives in memory only. A lost passphrase means you must add the keys again.
@@ -115,7 +115,7 @@ Backend (Python 3.14 and uv):
 ```bash
 cd backend
 uv sync
-uv run uvicorn evalshelf.main:app --reload --port 8000
+uv run uvicorn graderkit.main:app --reload --port 8000
 uv run pytest
 uv run ruff check
 ```
@@ -133,7 +133,7 @@ npm run build
 
 Run the backend and the frontend natively, or use Docker Compose for the full
 stack. For native development, the frontend proxy calls
-`http://localhost:8000` by default. Set `EVALSHELF_API_URL` to change it.
+`http://localhost:8000` by default. Set `GRADERKIT_API_URL` to change it.
 
 Copy `.env.example` to `.env` to change ports or the log level. Do not put
 provider keys in `.env`.

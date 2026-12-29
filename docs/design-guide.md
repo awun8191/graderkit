@@ -1,11 +1,11 @@
-# EvalShelf Design Guide
+# GraderKit Design Guide
 
 Status: draft for review (v0.1). This guide covers the Next.js UI. It uses the
 same design language as `raregazzetto.me`: Swiss International, pure.
 
 ## 1. Principles
 
-EvalShelf is a tool for reading data. The interface must make tables, scores
+GraderKit is a tool for reading data. The interface must make tables, scores
 and states easy to scan. The design is quiet and exact.
 
 1. Use a white canvas, ink text and one blue accent. No second accent.
@@ -146,7 +146,7 @@ Rules:
 
 ```
 +----------------------+---------------------------------------------------+
-| evalshelf.           | PROJECT / 04 / RUNS         [Start run]           |
+| graderkit.           | PROJECT / 04 / RUNS         [Start run]           |
 |                      +---------------------------------------------------+
 | DASHBOARD            |                                                   |
 | PROJECTS             |  Page title                                       |
@@ -227,7 +227,7 @@ Every page starts with the same block:
 
 ### 5.2 Table (main data surface)
 
-Tables are the core of EvalShelf. Do not replace them with cards on desktop.
+Tables are the core of GraderKit. Do not replace them with cards on desktop.
 
 | Property | Rule |
 |---|---|
@@ -346,7 +346,7 @@ The vault unlocks the stored API keys. The dashboard and project pages work
 without it. Pages that use keys show a notice with an Unlock action.
 
 - Setup screen (first run): passphrase and repeat fields. One sentence:
-  "EvalShelf derives one AES-256 key from this passphrase. It cannot recover
+  "GraderKit derives one AES-256 key from this passphrase. It cannot recover
   the passphrase." Show the passphrase strength as a three-step mono bar.
 - Unlock dialog: one passphrase field and an Unlock button. Show an inline
   error after a failed attempt.
@@ -560,7 +560,7 @@ One screen with three steps. Keep the fields visible to avoid a wizard feel.
 - [ ] Hairlines and borders match the tokens.
 - [ ] All numerals use tabular lining figures.
 - [ ] All IDs, dates, scores and counts use JetBrains Mono.
-- [ ] The wordmark is `evalshelf.` in mono, with a blue period.
+- [ ] The wordmark is `graderkit.` in mono, with a blue period.
 - [ ] Tables have sticky headers, URL state, loading, empty and error states.
 - [ ] Every interactive control has hover, focus, disabled and pending states.
 - [ ] Touch targets are 44px minimum on mobile.

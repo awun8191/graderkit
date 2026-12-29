@@ -1,4 +1,4 @@
-# EvalShelf frontend
+# GraderKit frontend
 
 Next.js 16.5 (App Router), React 19.3, TypeScript 5.9 and Tailwind CSS 4.3.
 
@@ -15,7 +15,7 @@ npm run gen:api      # types from docs/openapi.yaml into src/lib/api/schema.d.ts
 ```
 
 The browser calls `/api/v1/*` on this origin. The route handler
-`src/app/api/v1/[...path]/route.ts` forwards those calls to `EVALSHELF_API_URL`
+`src/app/api/v1/[...path]/route.ts` forwards those calls to `GRADERKIT_API_URL`
 (default `http://localhost:8000`).
 
 ## Layout

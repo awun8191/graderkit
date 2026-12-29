@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "evalshelf"
+name = "graderkit"
 version = "0.1.0"
 description = "Local-first LLM evaluation workspace"
 readme = "README.md"
@@ -32,7 +32,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/evalshelf"]
+packages = ["src/graderkit"]
 
 [tool.ruff]
 line-length = 100

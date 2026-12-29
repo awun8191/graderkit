@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
-from evalshelf import __version__
-from evalshelf.main import create_app
+from graderkit import __version__
+from graderkit.main import create_app
 
 
 def test_health_returns_ok() -> None:

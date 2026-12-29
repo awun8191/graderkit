@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
-  title: EvalShelf API
+  title: GraderKit API
   version: 0.1.0
   summary: Local-first LLM evaluation
   description: >-
-    EvalShelf runs on one local machine for one user. The API has no login.
+    GraderKit runs on one local machine for one user. The API has no login.
     Bind the server to loopback and do not expose it to a network. All paths
     include the /api/v1 prefix. Errors use application/problem+json (RFC 9457).
   license:
@@ -74,7 +74,7 @@ paths:
       operationId: setupVault
       summary: Create the vault and set the passphrase
       description: >-
-        Create the single vault row. EvalShelf derives the AES-256 key with
+        Create the single vault row. GraderKit derives the AES-256 key with
         scrypt and stores only a salt, the KDF parameters and a verifier.
         The vault stays unlocked for this process after setup.
       requestBody:

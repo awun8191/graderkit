@@ -1,11 +1,11 @@
 import { ApiStatus } from "@/components/app/api-status";
 
 const DOCS = [
-  { href: "https://github.com/awun8191/evalshelf/blob/main/docs/plan.md", label: "Plan" },
-  { href: "https://github.com/awun8191/evalshelf/blob/main/docs/erd.md", label: "ERD" },
-  { href: "https://github.com/awun8191/evalshelf/blob/main/docs/openapi.yaml", label: "API" },
+  { href: "https://github.com/awun8191/graderkit/blob/main/docs/plan.md", label: "Plan" },
+  { href: "https://github.com/awun8191/graderkit/blob/main/docs/erd.md", label: "ERD" },
+  { href: "https://github.com/awun8191/graderkit/blob/main/docs/openapi.yaml", label: "API" },
   {
-    href: "https://github.com/awun8191/evalshelf/blob/main/docs/design-guide.md",
+    href: "https://github.com/awun8191/graderkit/blob/main/docs/design-guide.md",
     label: "Design",
   },
 ];
@@ -16,7 +16,7 @@ export default function Home() {
       <header className="border-b border-hairline">
         <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-6">
           <span className="font-mono text-[15px] font-medium tracking-[0.06em]">
-            evalshelf<span className="text-accent">.</span>
+            graderkit<span className="text-accent">.</span>
           </span>
           <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
             Spec / V0.1
@@ -32,7 +32,7 @@ export default function Home() {
           Score AI answers against your own rules.
         </h1>
         <p className="mt-8 max-w-[62ch] text-[17px] leading-[1.6] text-ink-soft">
-          EvalShelf keeps your dataset, rubrics and scores on one machine. Add a provider key,
+          GraderKit keeps your dataset, rubrics and scores on one machine. Add a provider key,
           import a CSV, and run a judge model against your system instructions.
         </p>
 

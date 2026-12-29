@@ -4,7 +4,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "EvalShelf",
+  title: "GraderKit",
   description: "Local-first LLM evaluation. Score AI answers against your own rules.",
 };
 

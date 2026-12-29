@@ -1,11 +1,11 @@
-# EvalShelf Implementation Plan
+# GraderKit Implementation Plan
 
 Status: draft for review (v0.1, 2026-12-29). Read this with
 `docs/erd.md`, `docs/openapi.yaml` and `docs/design-guide.md`.
 
-## 1. What EvalShelf is
+## 1. What GraderKit is
 
-EvalShelf is a local-first workspace for LLM evaluation. The user stores
+GraderKit is a local-first workspace for LLM evaluation. The user stores
 provider API keys, imports a CSV file of questions and AI responses, defines
 a rubric, and runs a judge model. The judge scores each response against the
 system instructions. It returns a label, a score and an explanation. The user
@@ -56,16 +56,17 @@ These come from the user's voice notes and messages.
 | License | MIT |
 | Theme | Light only, based on the portfolio design system |
 | Secrets | Encrypt provider API keys with AES. Do not encrypt responses. |
-| Name | `evalshelf` (see section 3.1) |
+| Name | `graderkit` (see the note below) |
 
-The suggested names `assay`, `judgekit` and `evalsmith` already belong to
-other LLM evaluation projects. `evalshelf` has no match in a GitHub search.
-It carries the "shelf of evaluations" idea and the Swiss wordmark style.
+On 2026-12-29 the owner asked for a descriptive name. "Grader" names the
+job and "kit" names the form. `graderkit` has no match in a GitHub repository
+search. The names `assay`, `judgekit`, `evalsmith`, `llmgrader`, `rubricate`
+and `evalshelf` belong to other LLM evaluation projects.
 
 ## 4. Repository layout
 
 ```
-evalshelf/
+graderkit/
 ├── .env.example
 ├── .gitignore
 ├── LICENSE
@@ -84,7 +85,7 @@ evalshelf/
 │   ├── pyproject.toml
 │   ├── uv.lock
 │   ├── README.md
-│   ├── src/evalshelf/
+│   ├── src/graderkit/
 │   │   ├── main.py
 │   │   ├── config.py
 │   │   ├── db.py
@@ -142,7 +143,7 @@ The tree above is the target for v0.1.0.
 flowchart LR
     B[Browser] -->|HTTP, same origin| N[Next.js web<br/>port 3000]
     N -->|/api/v1 proxy| A[FastAPI API<br/>port 8000]
-    A -->|SQLAlchemy| D[(SQLite<br/>evalshelf.db)]
+    A -->|SQLAlchemy| D[(SQLite<br/>graderkit.db)]
     A -->|HTTPS| P[Provider APIs<br/>OpenAI, OpenRouter,<br/>Xiaomi, Anthropic, Google]
     A -->|background task| W[Judge worker]
     W --> A
@@ -150,7 +151,7 @@ flowchart LR
 
 - The browser talks only to the Next.js origin. No CORS setup is necessary.
 - The Next.js route handler `src/app/api/v1/[...path]/route.ts` forwards
-  requests to `EVALSHELF_API_URL`. It reads the value at runtime.
+  requests to `GRADERKIT_API_URL`. It reads the value at runtime.
 - In Docker Compose, the API has no public port. It is reachable only on the
   Compose network. This matches the local-first rule.
 - For API docs and curl tests, the API port binds to loopback only.
@@ -242,7 +243,7 @@ Rules:
 - The decrypted key is a local variable for one call. It is never put in a
   log line, an exception message or a response.
 - Tests set a base URL override per provider
-  (`EVALSHELF_PROVIDER_BASE_URL_OVERRIDES`) to point at a mock server.
+  (`GRADERKIT_PROVIDER_BASE_URL_OVERRIDES`) to point at a mock server.
 
 ### 5.5 Evaluator and judge prompt
 
@@ -282,11 +283,11 @@ kind, the rubric and the template it used.
 - KDF: scrypt with `n=2^15`, `r=8`, `p=1`, a 16-byte random salt and a 32-byte
   key. Set `maxmem` above 32 MB because Python's default limit is lower than
   the KDF needs.
-- Verifier: encrypt the fixed text `evalshelf-vault-v1` with a random 12-byte
+- Verifier: encrypt the fixed text `graderkit-vault-v1` with a random 12-byte
   nonce. Store the nonce and ciphertext. Unlock decrypts and compares. A
   failed tag means a wrong passphrase.
 - API key: a random 12-byte nonce for each row. Ciphertext with a 16-byte
-  tag. AAD is the bytes `evalshelf:api_key:<provider>`. This binds a
+  tag. AAD is the bytes `graderkit:api_key:<provider>`. This binds a
   ciphertext to its provider.
 - `hint`: the last four characters only. Show it in the UI.
 - The derived key lives in an app-level `KeyRing` object in memory. `lock`
@@ -312,7 +313,7 @@ Run states: `pending`, `running`, `completed`, `failed`, `cancelled`,
 3. The worker starts as an `asyncio` task in the API process. It moves the run
    to `running`.
 4. The worker picks pending judgments in batches and starts judge calls with a
-   semaphore (`EVALSHELF_WORKER_CONCURRENCY`, default 4).
+   semaphore (`GRADERKIT_WORKER_CONCURRENCY`, default 4).
 5. Each completed call writes one short transaction: judgment result, then
    run counters. No transaction stays open during an HTTP call. This is
    important for SQLite.
@@ -388,15 +389,15 @@ State ownership:
 
 | Variable | Default | Use |
 |---|---|---|
-| `EVALSHELF_ENV` | `development` | Mode name |
-| `EVALSHELF_DATA_DIR` | `./data` | SQLite file and future files |
-| `EVALSHELF_LOG_LEVEL` | `info` | Log level |
-| `EVALSHELF_WORKER_CONCURRENCY` | `4` | Parallel judge calls |
-| `EVALSHELF_PROVIDER_TIMEOUT_S` | `120` | Read timeout for providers |
-| `EVALSHELF_PROVIDER_BASE_URL_OVERRIDES` | empty | JSON map for tests |
-| `EVALSHELF_API_URL` | `http://localhost:8000` | Frontend proxy target |
-| `EVALSHELF_WEB_PORT` | `3000` | Host port for the web UI |
-| `EVALSHELF_API_PORT` | `8000` | Host loopback port for the API |
+| `GRADERKIT_ENV` | `development` | Mode name |
+| `GRADERKIT_DATA_DIR` | `./data` | SQLite file and future files |
+| `GRADERKIT_LOG_LEVEL` | `info` | Log level |
+| `GRADERKIT_WORKER_CONCURRENCY` | `4` | Parallel judge calls |
+| `GRADERKIT_PROVIDER_TIMEOUT_S` | `120` | Read timeout for providers |
+| `GRADERKIT_PROVIDER_BASE_URL_OVERRIDES` | empty | JSON map for tests |
+| `GRADERKIT_API_URL` | `http://localhost:8000` | Frontend proxy target |
+| `GRADERKIT_WEB_PORT` | `3000` | Host port for the web UI |
+| `GRADERKIT_API_PORT` | `8000` | Host loopback port for the API |
 
 Provider keys never go in environment variables. They go through the vault.
 
@@ -404,8 +405,8 @@ Provider keys never go in environment variables. They go through the vault.
 
 - `docker compose up --build` starts two services: `api` and `web`.
 - `api` exposes port 8000 on loopback only and stores the database in the
-  `evalshelf_data` named volume at `/data`.
-- `web` listens on `EVALSHELF_WEB_PORT` (default 3000) on loopback and calls
+  `graderkit_data` named volume at `/data`.
+- `web` listens on `GRADERKIT_WEB_PORT` (default 3000) on loopback and calls
   `http://api:8000`.
 - The API health check uses `/api/v1/health`. The web service starts after
   the API is healthy.
@@ -413,7 +414,7 @@ Provider keys never go in environment variables. They go through the vault.
   `docker compose up --build`. They are thin wrappers with identical
   behavior.
 - Native development is also supported: `uv sync` and
-  `uv run uvicorn evalshelf.main:app --reload` in `backend/`, and
+  `uv run uvicorn graderkit.main:app --reload` in `backend/`, and
   `npm install` and `npm run dev` in `frontend/`.
 - The Windows script needs a real Windows machine for the final check. This
   host can only syntax-check it.
@@ -572,7 +573,7 @@ shows `interrupted`. Resume finishes the rest.
 
 ## 8. Open questions for review
 
-1. **Name:** confirm `evalshelf`. A rename touches the README, the package
+1. **Name:** confirm `graderkit`. A rename touches the README, the package
    names and the wordmark only.
 2. **Scope:** confirm that v0.1 excludes agentic and trajectory evaluation.
 3. **Vault:** use a passphrase on each start, or also offer an OS keychain

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the EvalShelf stack with Docker Compose.
+# Start the GraderKit stack with Docker Compose.
 # Usage: ./scripts/run.sh [extra docker compose up options]
 set -euo pipefail
 

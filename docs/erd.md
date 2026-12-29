@@ -1,4 +1,4 @@
-# EvalShelf Entity Relationship Diagram (ERD)
+# GraderKit Entity Relationship Diagram (ERD)
 
 Status: draft for review (v0.1). This document is the input for the SQLAlchemy
 models and the Alembic migrations. It agrees with `docs/openapi.yaml`.
@@ -150,7 +150,7 @@ The vault has no foreign key. It is one row that protects all API keys.
 | created_at | DATETIME | UTC. |
 | updated_at | DATETIME | UTC. |
 
-The vault stores no key and no passphrase. EvalShelf derives the key from the
+The vault stores no key and no passphrase. GraderKit derives the key from the
 passphrase at unlock time. It keeps the key in memory only.
 
 ### api_key
@@ -161,7 +161,7 @@ passphrase at unlock time. It keeps the key in memory only.
 | provider | TEXT | One of `openrouter`, `xiaomi`, `google`, `anthropic`, `openai`. |
 | label | TEXT | Display name. 1 to 60 characters. |
 | hint | TEXT | The last four characters. For display only. |
-| ciphertext | BLOB | AES-256-GCM ciphertext. The AAD is `evalshelf:api_key:<provider>`. |
+| ciphertext | BLOB | AES-256-GCM ciphertext. The AAD is `graderkit:api_key:<provider>`. |
 | nonce | BLOB | 12 random bytes for this row. |
 | created_at | DATETIME | UTC. |
 | last_tested_at | DATETIME | Nullable. Last key test time. |
@@ -334,7 +334,7 @@ The checks below are SQLite `CHECK` constraints:
 - `PRAGMA busy_timeout=5000` to wait for a short write lock.
 - All times are UTC. The API shows ISO 8601 text.
 - JSON columns use SQLAlchemy `JSON`, stored as text in SQLite.
-- The database file is `evalshelf.db` in `EVALSHELF_DATA_DIR`.
+- The database file is `graderkit.db` in `GRADERKIT_DATA_DIR`.
 
 ## Open review points
 

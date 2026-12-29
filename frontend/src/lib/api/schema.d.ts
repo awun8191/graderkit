@@ -49,7 +49,7 @@ export interface paths {
         put?: never;
         /**
          * Create the vault and set the passphrase
-         * @description Create the single vault row. EvalShelf derives the AES-256 key with scrypt and stores only a salt, the KDF parameters and a verifier. The vault stays unlocked for this process after setup.
+         * @description Create the single vault row. GraderKit derives the AES-256 key with scrypt and stores only a salt, the KDF parameters and a verifier. The vault stays unlocked for this process after setup.
          */
         post: operations["setupVault"];
         delete?: never;

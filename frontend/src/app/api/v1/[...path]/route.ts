@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-const API_URL = process.env.EVALSHELF_API_URL ?? "http://localhost:8000";
+const API_URL = process.env.GRADERKIT_API_URL ?? "http://localhost:8000";
 
 async function forward(
   request: NextRequest,
@@ -33,7 +33,7 @@ async function forward(
         type: "about:blank",
         title: "API unavailable",
         status: 502,
-        detail: "The EvalShelf API did not answer. Start the API service and try again.",
+        detail: "The GraderKit API did not answer. Start the API service and try again.",
       },
       { status: 502, headers: { "content-type": "application/problem+json" } },
     );

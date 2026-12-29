@@ -1,11 +1,11 @@
 from fastapi import FastAPI
 
-from evalshelf import __version__
+from graderkit import __version__
 
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="EvalShelf API",
+        title="GraderKit API",
         version=__version__,
         docs_url="/api/v1/docs",
         redoc_url=None,
