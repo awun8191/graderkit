@@ -238,8 +238,21 @@ Rules:
   `retryable` and an optional `retry_after` value.
 - Retry only `rate_limit` and `unavailable`: three attempts total, backoff
   1, 2 and 4 seconds with jitter. Do not retry `auth` or `invalid_request`.
+- Model lists come live from each provider's model-listing endpoint. There is
+  no static fallback list. Only chat-capable models are returned, IDs are
+  deduplicated and the result is deterministic.
+- Pagination is followed until complete: OpenAI uses `after` with `last_id`
+  and `has_more`; OpenRouter uses `offset`/`limit` with `total_count`;
+  Anthropic uses `limit=1000`, `after_id`, `has_more` and `last_id`; Google
+  uses `pageSize=1000`, `pageToken` and `nextPageToken`.
+- Non-chat models are skipped where the payload identifies them. Google
+  requires `generateContent` in `supportedGenerationMethods`. OpenRouter
+  requires text output and `/api/v1/chat/completions` when those fields are
+  present. OpenAI, OpenRouter and Xiaomi also exclude known non-chat model
+  families by ID when capability fields are absent.
+- OpenAI-compatible model lists are sorted by ID.
 - The model list is cached in memory for each key for 10 minutes.
-  `refresh=true` bypasses the cache.
+  `refresh=true` bypasses the cache and replaces it with the fresh list.
 - The decrypted key is a local variable for one call. It is never put in a
   log line, an exception message or a response.
 - Tests set a base URL override per provider

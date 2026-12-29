@@ -8,7 +8,10 @@ from graderkit.providers.base import (
     ProviderError,
 )
 from graderkit.providers.http import request_json
+from graderkit.providers.normalize import dedupe_models
 from graderkit.providers.parsing import int_or_none
+
+GOOGLE_PAGE_SIZE = 1000
 
 
 class GoogleProvider:
@@ -25,35 +28,61 @@ class GoogleProvider:
         return headers
 
     async def list_models(self, api_key: str) -> list[ModelInfo]:
-        data = await request_json(
-            "GET",
-            f"{self.base_url}/models",
-            headers=self._headers(api_key),
-            timeout_s=self.timeout_s,
-            action="model list",
-        )
-        items = data.get("models")
-        if not isinstance(items, list):
-            raise ProviderError("protocol", "The provider returned an unexpected model list.")
+        headers = self._headers(api_key)
+        params: dict[str, Any] = {"pageSize": GOOGLE_PAGE_SIZE}
+        seen_tokens: set[str] = set()
         models: list[ModelInfo] = []
-        for item in items:
-            if not isinstance(item, dict):
-                raise ProviderError("protocol", "The provider returned an unexpected model list.")
-            raw_name = item.get("name")
-            if not isinstance(raw_name, str) or not raw_name:
-                raise ProviderError("protocol", "The provider returned an unexpected model list.")
-            model_id = raw_name.removeprefix("models/")
-            name = item.get("displayName")
-            if not isinstance(name, str) or not name:
-                name = model_id
-            models.append(
-                ModelInfo(
-                    id=model_id,
-                    name=name,
-                    context_window=int_or_none(item.get("inputTokenLimit")),
-                )
+        while True:
+            data = await request_json(
+                "GET",
+                f"{self.base_url}/models",
+                headers=headers,
+                timeout_s=self.timeout_s,
+                action="model list",
+                params=params,
             )
-        return models
+            items = data.get("models")
+            if not isinstance(items, list):
+                raise ProviderError("protocol", "The provider returned an unexpected model list.")
+            for item in items:
+                if not isinstance(item, dict):
+                    raise ProviderError(
+                        "protocol", "The provider returned an unexpected model list."
+                    )
+                raw_name = item.get("name")
+                if not isinstance(raw_name, str) or not raw_name:
+                    raise ProviderError(
+                        "protocol", "The provider returned an unexpected model list."
+                    )
+                methods = item.get("supportedGenerationMethods")
+                if not isinstance(methods, list) or not any(
+                    isinstance(method, str) and method == "generateContent" for method in methods
+                ):
+                    continue
+                model_id = raw_name.removeprefix("models/")
+                if not model_id:
+                    raise ProviderError(
+                        "protocol", "The provider returned an unexpected model list."
+                    )
+                name = item.get("displayName")
+                if not isinstance(name, str) or not name:
+                    name = model_id
+                models.append(
+                    ModelInfo(
+                        id=model_id,
+                        name=name,
+                        context_window=int_or_none(item.get("inputTokenLimit")),
+                    )
+                )
+
+            next_token = data.get("nextPageToken")
+            if next_token is None or next_token == "":
+                break
+            if not isinstance(next_token, str) or next_token in seen_tokens:
+                raise ProviderError("protocol", "The provider returned an unexpected model list.")
+            seen_tokens.add(next_token)
+            params = {"pageSize": GOOGLE_PAGE_SIZE, "pageToken": next_token}
+        return dedupe_models(models)
 
     async def complete(self, api_key: str, request: CompletionRequest) -> Completion:
         contents: list[dict[str, Any]] = []

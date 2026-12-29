@@ -100,6 +100,263 @@ async def test_openai_compatible_list_models(providers, slug, base_url):
     ]
 
 
+async def test_openai_filters_non_chat_models_and_sorts(providers):
+    payload = {
+        "data": [
+            {"id": "gpt-4o-mini"},
+            {"id": "text-embedding-3-small"},
+            {"id": "tts-1"},
+            {"id": "gpt-4o-mini-tts"},
+            {"id": "whisper-1"},
+            {"id": "gpt-4o-transcribe"},
+            {"id": "dall-e-3"},
+            {"id": "gpt-image-1"},
+            {"id": "omni-moderation-latest"},
+            {"id": "gpt-4o"},
+        ]
+    }
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get("https://api.openai.com/v1/models").mock(
+            return_value=httpx.Response(200, json=payload)
+        )
+        models = await providers["openai"].list_models(KEY)
+
+    assert [model.id for model in models] == ["gpt-4o", "gpt-4o-mini"]
+
+
+async def test_openai_models_follow_pagination(providers):
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get("https://api.openai.com/v1/models").mock(
+            side_effect=[
+                httpx.Response(
+                    200,
+                    json={
+                        "data": [{"id": "gpt-z"}, {"id": "tts-1"}],
+                        "has_more": True,
+                        "last_id": "gpt-z",
+                    },
+                ),
+                httpx.Response(
+                    200,
+                    json={
+                        "data": [{"id": "gpt-a"}],
+                        "has_more": False,
+                        "last_id": "gpt-a",
+                    },
+                ),
+            ]
+        )
+        models = await providers["openai"].list_models(KEY)
+
+    assert route.call_count == 2
+    assert "after" not in route.calls[0].request.url.params
+    assert route.calls[1].request.url.params["after"] == "gpt-z"
+    assert [model.id for model in models] == ["gpt-a", "gpt-z"]
+
+
+async def test_openai_pagination_falls_back_to_last_item_id(providers):
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get("https://api.openai.com/v1/models").mock(
+            side_effect=[
+                httpx.Response(
+                    200,
+                    json={"data": [{"id": "gpt-b"}], "has_more": True, "last_id": None},
+                ),
+                httpx.Response(
+                    200,
+                    json={"data": [{"id": "gpt-a"}], "has_more": False},
+                ),
+            ]
+        )
+        models = await providers["openai"].list_models(KEY)
+
+    assert route.call_count == 2
+    assert route.calls[1].request.url.params["after"] == "gpt-b"
+    assert [model.id for model in models] == ["gpt-a", "gpt-b"]
+
+
+async def test_openrouter_filters_chat_models_from_capability_fields(providers):
+    payload = {
+        "data": [
+            {
+                "id": "openai/gpt-4o",
+                "name": "GPT-4o",
+                "context_length": 128000,
+                "architecture": {
+                    "modality": "text+image->text",
+                    "output_modalities": ["text"],
+                },
+                "endpoints": ["/api/v1/chat/completions"],
+                "pricing": {"prompt": "0.0000025", "completion": "0.00001"},
+            },
+            {
+                "id": "cohere/embed-v3",
+                "name": "Embed V3",
+                "architecture": {"output_modalities": ["embeddings"]},
+                "endpoints": ["/api/v1/embeddings"],
+            },
+            {
+                "id": "speechify/simba",
+                "name": "Simba",
+                "architecture": {"modality": "text->speech", "output_modalities": ["speech"]},
+                "endpoints": ["/api/v1/audio/speech"],
+            },
+            {
+                "id": "openai/gpt-image-1",
+                "name": "GPT Image",
+                "architecture": {"modality": "text->image", "output_modalities": ["image"]},
+                "endpoints": ["/api/v1/images"],
+            },
+            {
+                "id": "acme/responses-only",
+                "name": "Responses Only",
+                "architecture": {"output_modalities": ["text"]},
+                "endpoints": ["/api/v1/responses"],
+            },
+            {
+                "id": "acme/legacy-chat",
+                "name": "Legacy Chat",
+                "architecture": {"output_modalities": ["text"]},
+            },
+            {"id": "acme/mystery-embed", "name": "Mystery Embed"},
+            {
+                "id": "acme/audio-chat",
+                "name": "Audio Chat",
+                "architecture": {"output_modalities": ["text"]},
+                "endpoints": ["/api/v1/chat/completions"],
+            },
+        ]
+    }
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=httpx.Response(200, json=payload)
+        )
+        models = await providers["openrouter"].list_models(KEY)
+
+    assert [model.id for model in models] == [
+        "acme/audio-chat",
+        "acme/legacy-chat",
+        "openai/gpt-4o",
+    ]
+    gpt4o = models[2]
+    assert gpt4o.context_window == 128000
+    assert gpt4o.input_price == 2.5
+    assert gpt4o.output_price == 10.0
+
+
+async def test_openrouter_models_follow_total_count_pagination(providers):
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get("https://openrouter.ai/api/v1/models").mock(
+            side_effect=[
+                httpx.Response(
+                    200,
+                    json={
+                        "data": [
+                            {
+                                "id": "openai/gpt-b",
+                                "name": "GPT B",
+                                "architecture": {"output_modalities": ["text"]},
+                            }
+                        ],
+                        "total_count": 2,
+                        "links": {"next": "/api/v1/models?offset=1&limit=1"},
+                    },
+                ),
+                httpx.Response(
+                    200,
+                    json={
+                        "data": [
+                            {
+                                "id": "openai/gpt-a",
+                                "name": "GPT A",
+                                "architecture": {"output_modalities": ["text"]},
+                            }
+                        ],
+                        "total_count": 2,
+                        "links": {},
+                    },
+                ),
+            ]
+        )
+        models = await providers["openrouter"].list_models(KEY)
+
+    assert route.call_count == 2
+    assert "offset" not in route.calls[0].request.url.params
+    assert route.calls[1].request.url.params["offset"] == "1"
+    assert route.calls[1].request.url.params["limit"] == "1"
+    assert [model.id for model in models] == ["openai/gpt-a", "openai/gpt-b"]
+
+
+async def test_xiaomi_filters_audio_models_and_sorts(providers):
+    payload = {
+        "object": "list",
+        "data": [
+            {"id": "mimo-v2.6-pro", "object": "model", "owned_by": "xiaomi"},
+            {"id": "mimo-v2.5-asr", "object": "model", "owned_by": "xiaomi"},
+            {"id": "mimo-v2.5-tts", "object": "model", "owned_by": "xiaomi"},
+            {"id": "mimo-v2.5-tts-voiceclone", "object": "model", "owned_by": "xiaomi"},
+            {"id": "mimo-v2.5-tts-voicedesign", "object": "model", "owned_by": "xiaomi"},
+            {"id": "mimo-v2.6-flash", "object": "model", "owned_by": "xiaomi"},
+            {"id": "mimo-v2.6-pro-ultraspeed", "object": "model", "owned_by": "xiaomi"},
+        ],
+    }
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get("https://api.xiaomimimo.com/v1/models").mock(
+            return_value=httpx.Response(200, json=payload)
+        )
+        models = await providers["xiaomi"].list_models(KEY)
+
+    assert [model.id for model in models] == [
+        "mimo-v2.6-flash",
+        "mimo-v2.6-pro",
+        "mimo-v2.6-pro-ultraspeed",
+    ]
+
+
+async def test_google_repeated_page_token_is_protocol(providers):
+    page = {
+        "models": [
+            {
+                "name": "models/gemini-2.5-flash",
+                "supportedGenerationMethods": ["generateContent"],
+            }
+        ],
+        "nextPageToken": "same-token",
+    }
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get("https://generativelanguage.googleapis.com/v1beta/models").mock(
+            side_effect=[
+                httpx.Response(200, json=page),
+                httpx.Response(200, json=page),
+            ]
+        )
+        with pytest.raises(ProviderError) as exc_info:
+            await providers["google"].list_models(KEY)
+
+    assert exc_info.value.kind == "protocol"
+    assert route.call_count == 2
+
+
+async def test_anthropic_repeated_cursor_is_protocol(providers):
+    page = {
+        "data": [{"id": "claude-a"}],
+        "has_more": True,
+        "last_id": "same-cursor",
+    }
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get("https://api.anthropic.com/v1/models").mock(
+            side_effect=[
+                httpx.Response(200, json=page),
+                httpx.Response(200, json=page),
+            ]
+        )
+        with pytest.raises(ProviderError) as exc_info:
+            await providers["anthropic"].list_models(KEY)
+
+    assert exc_info.value.kind == "protocol"
+    assert route.call_count == 2
+
+
 async def test_anthropic_list_models(providers):
     payload = {
         "data": [
@@ -120,10 +377,82 @@ async def test_anthropic_list_models(providers):
     request = route.calls[0].request
     assert request.headers["x-api-key"] == KEY
     assert request.headers["anthropic-version"] == "2023-06-01"
+    assert request.url.params["limit"] == "1000"
+    assert "after_id" not in request.url.params
     assert models == [
         ModelInfo(id="claude-test", name="Claude Test", context_window=200000),
         ModelInfo(id="claude-other", name="claude-other"),
     ]
+
+
+async def test_anthropic_list_models_paginates(providers):
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get("https://api.anthropic.com/v1/models").mock(
+            side_effect=[
+                httpx.Response(
+                    200,
+                    json={
+                        "data": [
+                            {
+                                "id": "claude-a",
+                                "display_name": "Claude A",
+                                "max_input_tokens": 200000,
+                            }
+                        ],
+                        "has_more": True,
+                        "first_id": "claude-a",
+                        "last_id": "claude-a",
+                    },
+                ),
+                httpx.Response(
+                    200,
+                    json={
+                        "data": [{"id": "claude-b", "display_name": "Claude B"}],
+                        "has_more": False,
+                        "first_id": "claude-b",
+                        "last_id": "claude-b",
+                    },
+                ),
+            ]
+        )
+        models = await providers["anthropic"].list_models(KEY)
+
+    assert route.call_count == 2
+    first_params = route.calls[0].request.url.params
+    second_params = route.calls[1].request.url.params
+    assert first_params["limit"] == "1000"
+    assert "after_id" not in first_params
+    assert second_params["limit"] == "1000"
+    assert second_params["after_id"] == "claude-a"
+    assert models == [
+        ModelInfo(id="claude-a", name="Claude A", context_window=200000),
+        ModelInfo(id="claude-b", name="Claude B"),
+    ]
+
+
+async def test_anthropic_pagination_uses_last_item_when_last_id_is_missing(providers):
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get("https://api.anthropic.com/v1/models").mock(
+            side_effect=[
+                httpx.Response(
+                    200,
+                    json={
+                        "data": [{"id": "claude-a"}],
+                        "has_more": True,
+                        "last_id": None,
+                    },
+                ),
+                httpx.Response(
+                    200,
+                    json={"data": [{"id": "claude-b"}], "has_more": False},
+                ),
+            ]
+        )
+        models = await providers["anthropic"].list_models(KEY)
+
+    assert route.call_count == 2
+    assert route.calls[1].request.url.params["after_id"] == "claude-a"
+    assert [model.id for model in models] == ["claude-a", "claude-b"]
 
 
 async def test_google_list_models(providers):
@@ -133,8 +462,12 @@ async def test_google_list_models(providers):
                 "name": "models/gemini-2.5-flash",
                 "displayName": "Gemini 2.5 Flash",
                 "inputTokenLimit": 1048576,
+                "supportedGenerationMethods": ["generateContent", "countTokens"],
             },
-            {"name": "models/gemini-2.5-pro"},
+            {
+                "name": "models/gemini-2.5-pro",
+                "supportedGenerationMethods": ["generateContent"],
+            },
         ]
     }
     with respx.mock(assert_all_called=False) as mock:
@@ -145,6 +478,8 @@ async def test_google_list_models(providers):
 
     request = route.calls[0].request
     assert request.headers["x-goog-api-key"] == KEY
+    assert request.url.params["pageSize"] == "1000"
+    assert "pageToken" not in request.url.params
     assert models == [
         ModelInfo(
             id="gemini-2.5-flash",
@@ -152,6 +487,63 @@ async def test_google_list_models(providers):
             context_window=1048576,
         ),
         ModelInfo(id="gemini-2.5-pro", name="gemini-2.5-pro"),
+    ]
+
+
+async def test_google_list_models_paginates_and_filters_to_generate_content(providers):
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get("https://generativelanguage.googleapis.com/v1beta/models").mock(
+            side_effect=[
+                httpx.Response(
+                    200,
+                    json={
+                        "models": [
+                            {
+                                "name": "models/gemini-2.5-flash",
+                                "displayName": "Gemini 2.5 Flash",
+                                "inputTokenLimit": 1048576,
+                                "supportedGenerationMethods": ["generateContent", "countTokens"],
+                            },
+                            {
+                                "name": "models/text-embedding-004",
+                                "displayName": "Text Embedding 004",
+                                "supportedGenerationMethods": ["embedContent"],
+                            },
+                            {
+                                "name": "models/imagen-3",
+                                "supportedGenerationMethods": ["predict"],
+                            },
+                        ],
+                        "nextPageToken": "page-2",
+                    },
+                ),
+                httpx.Response(
+                    200,
+                    json={
+                        "models": [
+                            {
+                                "name": "models/gemini-2.5-flash-lite",
+                                "displayName": "Gemini 2.5 Flash Lite",
+                                "inputTokenLimit": 1048576,
+                                "supportedGenerationMethods": ["generateContent"],
+                            }
+                        ]
+                    },
+                ),
+            ]
+        )
+        models = await providers["google"].list_models(KEY)
+
+    assert route.call_count == 2
+    first_params = route.calls[0].request.url.params
+    second_params = route.calls[1].request.url.params
+    assert first_params["pageSize"] == "1000"
+    assert "pageToken" not in first_params
+    assert second_params["pageSize"] == "1000"
+    assert second_params["pageToken"] == "page-2"
+    assert [model.id for model in models] == [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
     ]
 
 

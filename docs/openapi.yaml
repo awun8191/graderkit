@@ -248,7 +248,7 @@ paths:
             default: false
       responses:
         "200":
-          description: Models from the provider
+          description: Chat-capable models from the provider's live catalog
           content:
             application/json:
               schema:
@@ -1253,6 +1253,7 @@ components:
 
     ProviderModel:
       type: object
+      description: A chat-capable model from the provider's live model catalog
       required: [id, name]
       properties:
         id:

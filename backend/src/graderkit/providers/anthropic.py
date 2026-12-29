@@ -7,9 +7,11 @@ from graderkit.providers.base import (
     ProviderError,
 )
 from graderkit.providers.http import request_json
+from graderkit.providers.normalize import dedupe_models
 from graderkit.providers.parsing import int_or_none
 
 ANTHROPIC_VERSION = "2023-06-01"
+ANTHROPIC_PAGE_LIMIT = 1000
 
 
 class AnthropicProvider:
@@ -30,29 +32,57 @@ class AnthropicProvider:
         return headers
 
     async def list_models(self, api_key: str) -> list[ModelInfo]:
-        data = await request_json(
-            "GET",
-            f"{self.base_url}/models",
-            headers=self._headers(api_key),
-            timeout_s=self.timeout_s,
-            action="model list",
-        )
-        items = data.get("data")
-        if not isinstance(items, list):
-            raise ProviderError("protocol", "The provider returned an unexpected model list.")
+        headers = self._headers(api_key)
+        params: dict[str, Any] = {"limit": ANTHROPIC_PAGE_LIMIT}
+        seen_cursors: set[str] = set()
         models: list[ModelInfo] = []
-        for item in items:
-            if not isinstance(item, dict):
+        while True:
+            data = await request_json(
+                "GET",
+                f"{self.base_url}/models",
+                headers=headers,
+                timeout_s=self.timeout_s,
+                action="model list",
+                params=params,
+            )
+            items = data.get("data")
+            if not isinstance(items, list):
                 raise ProviderError("protocol", "The provider returned an unexpected model list.")
-            model_id = item.get("id")
-            if not isinstance(model_id, str) or not model_id:
+            for item in items:
+                if not isinstance(item, dict):
+                    raise ProviderError(
+                        "protocol", "The provider returned an unexpected model list."
+                    )
+                model_id = item.get("id")
+                if not isinstance(model_id, str) or not model_id:
+                    raise ProviderError(
+                        "protocol", "The provider returned an unexpected model list."
+                    )
+                lifecycle = item.get("lifecycle")
+                if isinstance(lifecycle, str) and lifecycle.lower() == "retired":
+                    continue
+                name = item.get("display_name")
+                if not isinstance(name, str) or not name:
+                    name = model_id
+                context_window = int_or_none(
+                    item.get("max_input_tokens") or item.get("context_window")
+                )
+                models.append(ModelInfo(id=model_id, name=name, context_window=context_window))
+
+            has_more = data.get("has_more")
+            if has_more is None or has_more is False:
+                break
+            if not isinstance(has_more, bool):
                 raise ProviderError("protocol", "The provider returned an unexpected model list.")
-            name = item.get("display_name")
-            if not isinstance(name, str) or not name:
-                name = model_id
-            context_window = int_or_none(item.get("context_window") or item.get("max_input_tokens"))
-            models.append(ModelInfo(id=model_id, name=name, context_window=context_window))
-        return models
+            cursor = data.get("last_id")
+            if not isinstance(cursor, str) or not cursor:
+                last_item = items[-1] if items and isinstance(items[-1], dict) else None
+                cursor = last_item.get("id") if last_item is not None else None
+            if not isinstance(cursor, str) or not cursor or cursor in seen_cursors:
+                raise ProviderError("protocol", "The provider returned an unexpected model list.")
+            seen_cursors.add(cursor)
+            params = {"limit": ANTHROPIC_PAGE_LIMIT, "after_id": cursor}
+        return dedupe_models(models)
 
     async def complete(self, api_key: str, request: CompletionRequest) -> Completion:
         system_parts: list[str] = []
