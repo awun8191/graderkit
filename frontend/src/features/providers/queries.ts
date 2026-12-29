@@ -36,7 +36,7 @@ export function useCreateKey() {
     mutationFn: (input: { provider: ProviderSlug; label: string; api_key: string }) =>
       createKey(input),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.keys });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.keys, exact: true });
     },
   });
 }
@@ -58,8 +58,11 @@ export function useDeleteKey() {
         queryClient.setQueryData(queryKeys.keys, context.previous);
       }
     },
+    onSuccess: (_data, keyId) => {
+      queryClient.removeQueries({ queryKey: queryKeys.keyModels(keyId) });
+    },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.keys });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.keys, exact: true });
     },
   });
 }
@@ -69,7 +72,7 @@ export function useTestKey() {
   return useMutation({
     mutationFn: (keyId: number) => testKey(keyId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.keys });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.keys, exact: true });
     },
   });
 }

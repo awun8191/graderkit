@@ -14,6 +14,7 @@ export function Dialog({
   children,
   footer,
   className,
+  initialFocusSelector,
 }: {
   open: boolean;
   onClose: () => void;
@@ -22,6 +23,7 @@ export function Dialog({
   children?: ReactNode;
   footer?: ReactNode;
   className?: string;
+  initialFocusSelector?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -38,12 +40,17 @@ export function Dialog({
     if (!dialog.open) {
       dialog.showModal();
     }
+    if (initialFocusSelector) {
+      dialog.querySelector<HTMLElement>(initialFocusSelector)?.focus({
+        preventScroll: true,
+      });
+    }
     return () => {
       if (dialog.open) {
         dialog.close();
       }
     };
-  }, [open]);
+  }, [initialFocusSelector, open]);
 
   if (!open) {
     return null;

@@ -200,7 +200,9 @@ export function DataTable<TData extends object>({
   const rowPy = density === "compact" ? "py-2" : "py-3";
 
   const mobileColumns = columns.filter(
-    (column) => column.mobile !== false && !column.headerHidden,
+    (column) =>
+      column.mobile === true ||
+      (column.mobile !== false && !column.headerHidden),
   );
   const primaryColumn =
     mobileColumns.find((column) => column.id === mobilePrimaryColumnId) ??
