@@ -1746,6 +1746,9 @@ components:
           type: [string, "null"]
         explanation:
           type: [string, "null"]
+        raw_output:
+          type: [string, "null"]
+          description: The full model reply, kept for audit
         error:
           type: [string, "null"]
         latency_ms:

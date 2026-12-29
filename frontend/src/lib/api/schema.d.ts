@@ -861,6 +861,8 @@ export interface components {
             score?: number | null;
             label?: string | null;
             explanation?: string | null;
+            /** @description The full model reply, kept for audit */
+            raw_output?: string | null;
             error?: string | null;
             latency_ms?: number | null;
             input_tokens?: number | null;
