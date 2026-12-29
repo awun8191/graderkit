@@ -252,17 +252,25 @@ async def test_openrouter_filters_chat_models_from_capability_fields(providers):
     assert gpt4o.output_price == 10.0
 
 
-async def test_openrouter_keeps_models_that_serve_chat_endpoint(providers):
+async def test_openrouter_keeps_chat_endpoint_models_but_drops_media_families(providers):
+    chat_media_payload = {
+        "architecture": {
+            "modality": "text+image->text+image",
+            "output_modalities": ["text", "image"],
+        },
+        "endpoints": ["/api/v1/chat/completions", "/api/v1/images"],
+    }
+    audio_chat_payload = {
+        "architecture": {
+            "modality": "text+audio->text+audio",
+            "output_modalities": ["text", "audio"],
+        },
+        "endpoints": ["/api/v1/chat/completions"],
+    }
     payload = {
         "data": [
-            {
-                "id": "openai/gpt-audio",
-                "architecture": {
-                    "modality": "text+audio->text+audio",
-                    "output_modalities": ["text", "audio"],
-                },
-                "endpoints": ["/api/v1/chat/completions"],
-            },
+            {"id": "openai/gpt-audio", **audio_chat_payload},
+            {"id": "openai/gpt-audio-mini", **audio_chat_payload},
             {
                 "id": "openrouter/auto",
                 "architecture": {
@@ -272,20 +280,52 @@ async def test_openrouter_keeps_models_that_serve_chat_endpoint(providers):
                 "endpoints": ["/api/v1/chat/completions"],
             },
             {
-                "id": "google/lyria-4",
+                "id": "openrouter/auto-code",
                 "architecture": {
-                    "modality": "text+image->text+audio",
-                    "output_modalities": ["text", "audio"],
+                    "modality": "text+image+file+audio+video->text+image",
+                    "output_modalities": ["text", "image"],
                 },
                 "endpoints": ["/api/v1/chat/completions"],
             },
+            {"id": "google/lyria-3-clip-preview", **audio_chat_payload},
+            {"id": "google/lyria-3-pro-preview", **audio_chat_payload},
+            {"id": "google/lyria-4", **audio_chat_payload},
+            {"id": "google/gemini-2.5-flash-image", **chat_media_payload},
+            {"id": "google/gemini-3-pro-image", **chat_media_payload},
+            {"id": "google/gemini-3.1-flash-image", **chat_media_payload},
+            {"id": "google/gemini-3.1-flash-lite-image", **chat_media_payload},
             {
-                "id": "google/gemini-3-pro-image",
+                "id": "google/gemini-nano-banana-2.1",
                 "architecture": {
                     "modality": "text+image->text+image",
                     "output_modalities": ["text", "image"],
                 },
-                "endpoints": ["/api/v1/images"],
+                "endpoints": ["/api/v1/chat/completions", "/api/v1/images"],
+            },
+            {
+                "id": "google/gemini-nano-banana-3",
+                "architecture": {
+                    "modality": "text+image->text+image",
+                    "output_modalities": ["text", "image"],
+                },
+                "endpoints": ["/api/v1/chat/completions", "/api/v1/images"],
+            },
+            {"id": "openai/gpt-5.4-image-2", **chat_media_payload},
+            {
+                "id": "google/gemini-omni-1.1-flash",
+                "architecture": {
+                    "modality": "text+image+video->text+video",
+                    "output_modalities": ["text", "video"],
+                },
+                "endpoints": ["/api/v1/chat/completions", "/api/v1/videos"],
+            },
+            {
+                "id": "google/gemini-omni-1.2-flash",
+                "architecture": {
+                    "modality": "text+image+video->text+video",
+                    "output_modalities": ["text", "video"],
+                },
+                "endpoints": ["/api/v1/chat/completions", "/api/v1/videos"],
             },
             {
                 "id": "acme/audio-chat",
@@ -293,6 +333,14 @@ async def test_openrouter_keeps_models_that_serve_chat_endpoint(providers):
                     "modality": "text+audio->text+audio",
                     "output_modalities": ["text", "audio"],
                 },
+            },
+            {
+                "id": "qwen/qwen3.8-omni-flash",
+                "architecture": {
+                    "modality": "text+image+audio->text",
+                    "output_modalities": ["text"],
+                },
+                "endpoints": ["/api/v1/chat/completions"],
             },
             {
                 "id": "acme/supported-chat",
@@ -309,9 +357,11 @@ async def test_openrouter_keeps_models_that_serve_chat_endpoint(providers):
     assert [model.id for model in models] == [
         "acme/audio-chat",
         "acme/supported-chat",
-        "google/lyria-4",
         "openai/gpt-audio",
+        "openai/gpt-audio-mini",
         "openrouter/auto",
+        "openrouter/auto-code",
+        "qwen/qwen3.8-omni-flash",
     ]
 
 
@@ -698,6 +748,16 @@ async def test_google_filters_generate_content_media_audio_and_live_models(provi
             {
                 "name": "models/gemini-3.8-flash-lite",
                 "displayName": "Gemini 3.8 Flash-Lite TTS",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-omni-1.1-flash",
+                "displayName": "Gemini Omni 1.1 Flash",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-omni-1.2-flash",
+                "displayName": "Gemini Omni 1.2 Flash",
                 "supportedGenerationMethods": ["generateContent"],
             },
             {

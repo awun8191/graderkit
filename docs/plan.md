@@ -246,17 +246,23 @@ Rules:
   `links.next` query parameters when `total_count` is absent; Anthropic uses
   `limit=1000`, `after_id`, `has_more` and `last_id`; Google uses
   `pageSize=1000`, `pageToken` and `nextPageToken`.
-- Non-chat models are skipped where the payload identifies them. Google
-  requires `generateContent` in `supportedGenerationMethods`; because the
-  Google Model has no modality field, it also uses `name` ID and
-  `displayName` markers to exclude TTS, transcription, image/Nano Banana,
-  Lyria music, Veo/video, Live/native-audio, embeddings, robotics,
-  computer-use, deep-research and AQA products. OpenRouter treats
-  `/api/v1/chat/completions` in `endpoints` as authoritative, otherwise
-  checks `architecture.output_modalities`/`modality` for text output, then
-  `supported_parameters` for chat parameters, then the ID fallback. OpenAI
-  excludes known non-chat families plus Live and Codex models that do not
-  support Chat Completions. Xiaomi excludes known audio-only IDs.
+- Non-chat models are skipped where the payload identifies them. A shared
+  media-generation marker set (image, Imagen, Nano Banana, Lyria, music, Veo,
+  video, Sora, Gemini Omni) is applied consistently across adapters, alongside
+  other non-chat families. Google requires `generateContent` in
+  `supportedGenerationMethods`; because the Google Model has no modality
+  field, it also uses `name` ID and `displayName` markers to exclude TTS,
+  transcription, media generation, Live/native-audio, audio, speech,
+  embeddings, robotics, computer-use, deep-research and AQA products.
+  OpenRouter applies the media-generation markers first, then requires
+  `/api/v1/chat/completions` in `endpoints` when present; otherwise it checks
+  `architecture.output_modalities`/`modality` for text output, then
+  `supported_parameters` for chat parameters, then the ID fallback. This
+  keeps chat-capable audio and router models such as `openai/gpt-audio` and
+  `openrouter/auto` while dropping media-generation IDs that advertise the
+  chat endpoint. OpenAI excludes known non-chat families plus Live and Codex
+  models that do not support Chat Completions. Xiaomi excludes known
+  audio-only IDs.
 - Every provider's model list is deduplicated and sorted by ID.
 - The model list is cached in memory for each key for 10 minutes.
   `refresh=true` bypasses the cache and replaces it with the fresh list.

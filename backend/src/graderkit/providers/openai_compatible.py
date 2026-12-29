@@ -44,6 +44,9 @@ def _price_per_million(value: Any) -> float | None:
 
 
 def _is_openrouter_chat_model(item: dict[str, Any], model_id: str) -> bool:
+    if is_non_chat_model_id(model_id):
+        return False
+
     endpoints = item.get("endpoints")
     if isinstance(endpoints, list) and endpoints:
         return any(

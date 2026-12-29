@@ -9,32 +9,21 @@ from graderkit.providers.base import (
     ProviderError,
 )
 from graderkit.providers.http import request_json
-from graderkit.providers.normalize import sort_models
+from graderkit.providers.normalize import is_non_chat_model_id, sort_models
 from graderkit.providers.parsing import int_or_none
 
 GOOGLE_PAGE_SIZE = 1000
 
 # Gemini's models.list Model payload has no modality field. We rely on
-# supportedGenerationMethods containing generateContent, then use the model
-# `name` ID and `displayName` markers for models that also expose generateContent
-# but are media, audio, embedding, Live or agent-only products rather than chat.
-_GOOGLE_NON_CHAT_PATTERNS = (
-    re.compile(r"(?:^|[-_./])tts(?:[-_./]|$)"),
-    re.compile(r"(?:^|[-_./])asr(?:[-_./]|$)"),
-    re.compile(r"transcrib(?:e|ing|ed)"),
-    re.compile(r"transcription"),
-    re.compile(r"(?:^|[-_./])image(?:s)?(?:[-_./]|$)"),
-    re.compile(r"(?:^|[-_./])imagen(?:[-_./]|$)"),
-    re.compile(r"nano-banana"),
-    re.compile(r"(?:^|[-_./])lyria(?:[-_./]|$)"),
-    re.compile(r"(?:^|[-_./])music(?:[-_./]|$)"),
-    re.compile(r"(?:^|[-_./])veo(?:[-_./]|$)"),
-    re.compile(r"(?:^|[-_./])video(?:[-_./]|$)"),
+# supportedGenerationMethods containing generateContent, then use shared
+# media-generation markers plus Google-specific markers on the model `name` ID
+# and `displayName` for products that also expose generateContent but are not
+# chat models.
+_GOOGLE_ONLY_NON_CHAT_PATTERNS = (
     re.compile(r"(?:^|[-_./])live(?:[-_./]|$)"),
     re.compile(r"native-audio"),
     re.compile(r"(?:^|[-_./])audio(?:[-_./]|$)"),
     re.compile(r"(?:^|[-_./])speech(?:[-_./]|$)"),
-    re.compile(r"(?:^|[-_./])embed(?:ding)?s?(?:[-_./]|$)"),
     re.compile(r"(?:^|[-_./])robotics(?:[-_./]|$)"),
     re.compile(r"computer-use"),
     re.compile(r"deep-research"),
@@ -45,7 +34,9 @@ _GOOGLE_NON_CHAT_PATTERNS = (
 
 def _is_google_chat_model(model_id: str, display_name: str) -> bool:
     normalized = f"{model_id} {display_name}".lower().replace(" ", "-")
-    return not any(pattern.search(normalized) for pattern in _GOOGLE_NON_CHAT_PATTERNS)
+    if is_non_chat_model_id(normalized):
+        return False
+    return not any(pattern.search(normalized) for pattern in _GOOGLE_ONLY_NON_CHAT_PATTERNS)
 
 
 class GoogleProvider:
