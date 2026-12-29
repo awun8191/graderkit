@@ -254,6 +254,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         onClose={closeDialog}
         title="Set up the vault"
         description="The vault encrypts your provider keys with one passphrase."
+        initialFocusSelector="#vault-passphrase"
       >
         {dialog === "setup" ? <SetupVaultForm onClose={closeDialog} /> : null}
       </Dialog>
@@ -262,6 +263,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         onClose={closeDialog}
         title="Unlock the vault"
         description="Enter the passphrase to load the stored provider keys."
+        initialFocusSelector="#unlock-passphrase"
       >
         {dialog === "unlock" ? <UnlockVaultForm onClose={closeDialog} /> : null}
       </Dialog>

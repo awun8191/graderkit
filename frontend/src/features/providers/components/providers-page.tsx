@@ -494,7 +494,7 @@ export function ProvidersPage() {
       header: "Actions",
       headerHidden: true,
       align: "right",
-      mobile: false,
+      mobile: true,
       cell: (keyItem) => (
         <div className="flex justify-end">
           <DropdownMenu

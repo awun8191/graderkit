@@ -59,6 +59,23 @@ test("vault, keys, model browser, lock and unlock work with the real API", async
   await page.getByRole("menuitem", { name: "Test" }).click();
   await expect(row.getByText(/^OK \/ 2 MODELS \/ \d+ MS$/)).toBeVisible();
 
+  // The key must stay reachable in the mobile card at both narrow widths.
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const mobileCard = page.locator("article", { hasText: keyLabel });
+    await expect(mobileCard).toBeVisible();
+    await mobileCard.getByRole("button", { name: `Actions for ${keyLabel}` }).click();
+    await expect(page.getByRole("menuitem", { name: "Test" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+    if (width === 390) {
+      await page.getByRole("menuitem", { name: "Test" }).click();
+      await expect(mobileCard.getByText(/^OK \/ 2 MODELS \/ \d+ MS$/)).toBeVisible();
+    } else {
+      await page.keyboard.press("Escape");
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+
   // Read the models from the same key in the model browser.
   await page.locator("#browser-key").selectOption({ label: `OpenAI / ${keyLabel}` });
   const modelTable = page.locator("table");
@@ -75,9 +92,13 @@ test("vault, keys, model browser, lock and unlock work with the real API", async
   await expect(page.getByRole("button", { name: "Add key" })).toHaveCount(0);
   await expect(page.getByText("mock-grader", { exact: true })).toHaveCount(0);
 
-  // Unlock the vault again and check that the stored key is readable.
-  await page.getByRole("button", { name: "Unlock the vault" }).click();
+  // Unlock the vault again from the keyboard and check that focus starts in the passphrase field.
+  const unlockButton = page.getByRole("button", { name: "Unlock the vault" });
+  await unlockButton.focus();
+  await page.keyboard.press("Enter");
   const unlockDialog = page.locator("dialog");
+  await expect(unlockDialog.getByRole("heading", { name: "Unlock the vault" })).toBeVisible();
+  await expect(unlockDialog.locator("#unlock-passphrase")).toBeFocused();
   await unlockDialog.locator("#unlock-passphrase").fill(passphrase);
   await unlockDialog.getByRole("button", { name: "Unlock", exact: true }).click();
   await expect(unlockDialog).toBeHidden();
