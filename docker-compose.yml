@@ -1,0 +1,42 @@
+name: evalshelf
+
+services:
+  api:
+    build:
+      context: ./backend
+    environment:
+      EVALSHELF_ENV: ${EVALSHELF_ENV:-production}
+      EVALSHELF_DATA_DIR: /data
+      EVALSHELF_LOG_LEVEL: ${EVALSHELF_LOG_LEVEL:-info}
+    volumes:
+      - evalshelf_data:/data
+    ports:
+      - "127.0.0.1:${EVALSHELF_API_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+    environment:
+      EVALSHELF_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${EVALSHELF_WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  evalshelf_data:
