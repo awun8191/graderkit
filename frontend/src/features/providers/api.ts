@@ -51,9 +51,15 @@ export async function testKey(keyId: number): Promise<KeyTestResult> {
   return data;
 }
 
-export async function listKeyModels(keyId: number): Promise<ProviderModel[]> {
+export async function listKeyModels(
+  keyId: number,
+  options: { refresh?: boolean } = {},
+): Promise<ProviderModel[]> {
   const { data } = await api.GET("/api/v1/keys/{key_id}/models", {
-    params: { path: { key_id: keyId }, query: { refresh: false } },
+    params: {
+      path: { key_id: keyId },
+      query: { refresh: options.refresh ?? false },
+    },
   });
   if (!data) {
     throw new Error("The API returned an empty response.");

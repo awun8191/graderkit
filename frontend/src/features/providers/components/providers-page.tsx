@@ -29,6 +29,7 @@ import {
 } from "@/lib/api/client";
 import type { ApiKey, KeyTestResult, ProviderModel } from "@/lib/api/client";
 import { formatDateTime, formatNumber, providerLabel } from "@/lib/format";
+import { filterModels } from "@/lib/models";
 
 import { useVault } from "@/features/vault/vault-context";
 
@@ -38,6 +39,7 @@ import {
   useKeyModels,
   useKeys,
   useProviders,
+  useRefreshKeyModels,
   useTestKey,
 } from "../queries";
 import { apiKeyFormSchema, type ApiKeyFormValues } from "../schemas";
@@ -232,7 +234,9 @@ function AddKeyDialog({
 }
 
 function ModelBrowser({ unlocked }: { unlocked: boolean }) {
+  const { toast } = useToast();
   const keysQuery = useKeys();
+  const refreshModels = useRefreshKeyModels();
   const keys = keysQuery.data ?? [];
   const [selectedKeyId, setSelectedKeyId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -242,18 +246,35 @@ function ModelBrowser({ unlocked }: { unlocked: boolean }) {
       : (keys[0]?.id ?? null);
   const activeKey = keys.find((keyItem) => keyItem.id === activeKeyId) ?? null;
   const modelsQuery = useKeyModels(activeKeyId, unlocked && keysQuery.isSuccess);
+  const refreshing =
+    refreshModels.isPending && refreshModels.variables === activeKeyId;
 
-  const filtered = useMemo(() => {
-    const items = modelsQuery.data ?? [];
-    const needle = query.trim().toLowerCase();
-    if (!needle) {
-      return items;
+  const filtered = useMemo(
+    () => filterModels(modelsQuery.data ?? [], query),
+    [modelsQuery.data, query],
+  );
+
+  function handleRefresh() {
+    if (!activeKeyId || !activeKey) {
+      return;
     }
-    return items.filter(
-      (model) =>
-        model.id.toLowerCase().includes(needle) || model.name.toLowerCase().includes(needle),
-    );
-  }, [modelsQuery.data, query]);
+    refreshModels.mutate(activeKeyId, {
+      onSuccess: (items) => {
+        toast({
+          title: "Model list refreshed.",
+          description: `${items.length} models returned for ${providerLabel(activeKey.provider)} / ${activeKey.label}.`,
+          tone: "success",
+        });
+      },
+      onError: (error) => {
+        toast({
+          title: "The model list did not refresh.",
+          description: describeErrorWithNextStep(error),
+          tone: "danger",
+        });
+      },
+    });
+  }
 
   const columns: DataTableColumn<ProviderModel>[] = [
     {
@@ -325,12 +346,15 @@ function ModelBrowser({ unlocked }: { unlocked: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <Field id="browser-key" label="Stored key" className="w-full sm:max-w-xs">
           <Select
             id="browser-key"
             value={activeKeyId ?? ""}
-            onChange={(event) => setSelectedKeyId(Number(event.target.value))}
+            onChange={(event) => {
+              setSelectedKeyId(Number(event.target.value));
+              setQuery("");
+            }}
           >
             {keys.map((keyItem) => (
               <option key={keyItem.id} value={keyItem.id}>
@@ -339,28 +363,43 @@ function ModelBrowser({ unlocked }: { unlocked: boolean }) {
             ))}
           </Select>
         </Field>
-        <div className="relative w-full sm:max-w-xs">
-          <SearchIcon
-            size={14}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-          />
-          <label htmlFor="browser-search" className="sr-only">
-            Search models
-          </label>
-          <Input
-            id="browser-search"
-            type="search"
-            placeholder="Search models"
-            className="pl-9"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
+          <div className="relative w-full sm:max-w-xs">
+            <SearchIcon
+              size={14}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+            />
+            <label htmlFor="browser-search" className="sr-only">
+              Search models
+            </label>
+            <Input
+              id="browser-search"
+              type="search"
+              placeholder="Search models"
+              className="pl-9"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+          <Button
+            variant="secondary"
+            onClick={handleRefresh}
+            pending={refreshing}
+            disabled={!activeKey || !unlocked || modelsQuery.isLoading}
+            aria-label={
+              activeKey
+                ? `Refresh models for ${activeKey.label}`
+                : "Refresh models"
+            }
+          >
+            Refresh
+          </Button>
         </div>
       </div>
       {activeKey ? (
         <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
-          {providerLabel(activeKey.provider)} models
-          {modelsQuery.data ? ` / ${modelsQuery.data.length} total` : null}
+          {providerLabel(activeKey.provider)} live catalog
+          {modelsQuery.data ? ` / ${modelsQuery.data.length} models` : null}
         </p>
       ) : null}
       <DataTable
@@ -383,7 +422,7 @@ function ModelBrowser({ unlocked }: { unlocked: boolean }) {
               }
             : null
         }
-        onRetry={() => void modelsQuery.refetch()}
+        onRetry={handleRefresh}
         hidePagination
         empty={
           <EmptyState
@@ -391,7 +430,7 @@ function ModelBrowser({ unlocked }: { unlocked: boolean }) {
             message={
               modelsQuery.data && modelsQuery.data.length > 0
                 ? "No model matches this search."
-                : "The provider did not return a model for this key."
+                : "The provider returned no models for this key."
             }
           />
         }

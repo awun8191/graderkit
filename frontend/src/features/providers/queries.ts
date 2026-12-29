@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { ApiKey, ProviderSlug } from "@/lib/api/client";
+import { sortModels } from "@/lib/models";
 import { queryKeys } from "@/lib/query-keys";
 
 import { createKey, deleteKey, listKeyModels, listKeys, listProviders, testKey } from "./api";
@@ -27,6 +28,21 @@ export function useKeyModels(keyId: number | null, enabled: boolean) {
     queryKey: queryKeys.keyModels(keyId ?? 0),
     queryFn: () => listKeyModels(keyId as number),
     enabled: enabled && Boolean(keyId),
+    select: sortModels,
+  });
+}
+
+export function useRefreshKeyModels() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (keyId: number) => listKeyModels(keyId, { refresh: true }),
+    onSuccess: (models, keyId) => {
+      queryClient.setQueryData(queryKeys.keyModels(keyId), models);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.keyModels(keyId),
+        exact: true,
+      });
+    },
   });
 }
 
@@ -71,8 +87,12 @@ export function useTestKey() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (keyId: number) => testKey(keyId),
-    onSuccess: () => {
+    onSuccess: (_result, keyId) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.keys, exact: true });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.keyModels(keyId),
+        exact: true,
+      });
     },
   });
 }
