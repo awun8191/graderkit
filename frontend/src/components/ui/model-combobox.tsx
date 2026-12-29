@@ -56,7 +56,6 @@ export function ModelCombobox({
   const filtered = useMemo(() => filterModels(models, query), [models, query]);
   const selectedMissing =
     loaded &&
-    models.length > 0 &&
     Boolean(value) &&
     !models.some((model) => model.id === value);
 
