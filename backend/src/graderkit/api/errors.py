@@ -5,7 +5,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from graderkit.errors import Conflict, InvalidPassphrase, NotFound, ValidationFailed, VaultLocked
+from graderkit.errors import (
+    Conflict,
+    FileTooLarge,
+    InvalidPassphrase,
+    NotFound,
+    ValidationFailed,
+    VaultLocked,
+)
 from graderkit.providers.base import ProviderError
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
@@ -15,6 +22,7 @@ _TITLES = {
     404: "Not found",
     405: "Method not allowed",
     409: "Conflict",
+    413: "File too large",
     422: "Validation failed",
     423: "Vault locked",
     502: "Provider error",
@@ -64,6 +72,10 @@ async def _invalid_passphrase(_request: Request, exc: InvalidPassphrase) -> JSON
     return problem_response(401, _TITLES[401], exc.detail)
 
 
+async def _file_too_large(_request: Request, exc: FileTooLarge) -> JSONResponse:
+    return problem_response(413, _TITLES[413], exc.detail)
+
+
 async def _provider_error(_request: Request, exc: ProviderError) -> JSONResponse:
     return problem_response(502, _TITLES[502], exc.message)
 
@@ -101,6 +113,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ValidationFailed, _validation_failed)
     app.add_exception_handler(VaultLocked, _vault_locked)
     app.add_exception_handler(InvalidPassphrase, _invalid_passphrase)
+    app.add_exception_handler(FileTooLarge, _file_too_large)
     app.add_exception_handler(ProviderError, _provider_error)
     app.add_exception_handler(RequestValidationError, _request_validation)
     app.add_exception_handler(StarletteHTTPException, _http_exception)

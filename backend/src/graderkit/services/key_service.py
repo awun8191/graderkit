@@ -6,8 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from graderkit.crypto import KeyRing, decrypt_api_key, encrypt_api_key
-from graderkit.errors import NotFound
-from graderkit.models import ApiKey
+from graderkit.errors import Conflict, NotFound
+from graderkit.models import ApiKey, Project
 from graderkit.providers.base import ModelInfo, ModelProvider, ProviderError
 from graderkit.providers.cache import ModelCache
 
@@ -53,7 +53,12 @@ def delete_key(session: Session, cache: ModelCache, key_id: int) -> None:
     row = session.get(ApiKey, key_id)
     if row is None:
         raise NotFound("The API key does not exist.")
-    # shortcut: no project or run tables exist yet; add a 409 check when they land.
+    used_by_project = session.scalar(
+        select(Project.id).where(Project.judge_key_id == key_id).limit(1)
+    )
+    if used_by_project is not None:
+        raise Conflict("A project or run uses this key. Select a new judge key first.")
+    # shortcut: judge_run arrives in milestone 6; check it here too.
     session.delete(row)
     session.commit()
     cache.delete(key_id)
