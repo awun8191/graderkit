@@ -98,6 +98,7 @@ Rules:
 | `danger` on `surface` / `danger-soft` | 6.7 / 5.4 |
 | `shell-ink` / `shell-muted` / `mark` on `shell` | 12.3 / 7.8 / 8.5 |
 | `focus` on `surface` | 8.1 |
+| `mark` on `shell` (dark-surface focus outline) | 8.5 |
 
 ## 3. Typography
 
@@ -277,9 +278,11 @@ Every data screen must show:
 
 ## 10. Accessibility
 
-- WCAG 2.2 AA. Body text contrast 4.5:1 or more; control borders 3:1 or more;
-  focus indicator 2px `focus` colour with 2px offset, or a 3px citron ring on
-  inputs.
+- WCAG 2.2 AA. Body text contrast 4.5:1 or more; control borders 3:1 or more.
+  Focus uses a 2px outline with 2px offset: `focus` evergreen on light
+  surfaces, and `mark` citron on the dark rail and toasts. Table rows and the
+  model combobox tuck the same outline inside the control with a negative
+  offset.
 - Keyboard: skip link to `#main-content`; dialogs trap focus natively with
   `<dialog>`; Escape closes dialogs, sheets, menus and the mobile drawer;
   tables respond to Enter and arrow keys; menus focus the first item and

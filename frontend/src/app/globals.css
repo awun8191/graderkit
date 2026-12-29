@@ -69,7 +69,7 @@
   --color-success: #256a40;
   --color-success-soft: #e0f0e5;
   --color-warning: #7a4b00;
-  --color-warning-soft: #fbecc8;
+  --color-warning-soft: #fbebc8;
   --color-danger: #a63324;
   --color-danger-soft: #f7e1dc;
   --color-toast-success: #8fd6b0;
@@ -154,6 +154,11 @@
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  /* Dark surfaces need the light citron outline; deep green disappears on the rail. */
+  .gk-on-dark :focus-visible {
+    outline-color: var(--color-mark);
   }
 
   input[type="number"] {

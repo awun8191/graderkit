@@ -84,7 +84,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={item.id}
             role="status"
-            className="pointer-events-auto flex items-start gap-3 rounded-[14px] border border-ink/10 bg-ink px-4 py-3 text-canvas shadow-[var(--shadow-pop)]"
+            className="gk-on-dark pointer-events-auto flex items-start gap-3 rounded-[14px] border border-ink/10 bg-ink px-4 py-3 text-canvas shadow-[var(--shadow-pop)]"
           >
             <span
               aria-hidden="true"

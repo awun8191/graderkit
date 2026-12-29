@@ -494,7 +494,7 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-shell px-4 pb-5 pt-7 text-shell-ink md:flex">
+      <aside className="gk-on-dark fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-shell px-4 pb-5 pt-7 text-shell-ink md:flex">
         <SidebarContent pathname={pathname} />
       </aside>
       <MobileMenu open={mobileOpen} onClose={onCloseMobile} pathname={pathname} />
