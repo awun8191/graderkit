@@ -12,6 +12,8 @@ RUN adduser --disabled-password --gecos "" app \
     && chown -R app:app /data
 
 COPY pyproject.toml README.md ./
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY src ./src
 
 RUN pip install --no-cache-dir .
@@ -23,4 +25,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2)"
 
-CMD ["uvicorn", "graderkit.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn graderkit.main:app --host 0.0.0.0 --port 8000"]
