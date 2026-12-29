@@ -4,17 +4,17 @@ import { cx } from "@/lib/format";
 
 export function BrandMark({
   className,
-  tone = "gold",
+  tone = "mark",
 }: {
   className?: string;
-  tone?: "gold" | "accent";
+  tone?: "mark" | "accent";
 }) {
   return (
     <span
       aria-hidden="true"
       className={cx(
         "grid size-8 shrink-0 place-items-center rounded-[10px]",
-        tone === "gold" ? "bg-gold text-shell" : "bg-accent text-gold-soft",
+        tone === "mark" ? "bg-mark text-shell" : "bg-accent text-mark-soft",
         className,
       )}
     >
@@ -51,7 +51,7 @@ export function Wordmark({
       )}
     >
       <BrandMark
-        tone={tone === "shell" ? "gold" : "accent"}
+        tone={tone === "shell" ? "mark" : "accent"}
         className={compact ? "size-7 rounded-[9px]" : undefined}
       />
       <span>graderkit</span>

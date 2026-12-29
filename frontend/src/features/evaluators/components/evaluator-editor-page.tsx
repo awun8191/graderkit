@@ -233,7 +233,7 @@ function EvaluatorEditorForm({
                 and scores must each be unique.
               </p>
             </div>
-            <span className="gk-tabular shrink-0 rounded-[9px] bg-gold-soft px-2.5 py-1 text-[12px] font-semibold text-gold-ink">
+            <span className="gk-tabular shrink-0 rounded-[9px] bg-mark-soft px-2.5 py-1 text-[12px] font-semibold text-mark-ink">
               {fields.length} of 7 levels
             </span>
           </div>

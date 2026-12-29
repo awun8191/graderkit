@@ -90,7 +90,7 @@ function labelTone(score: number): string {
     return "text-success";
   }
   if (score >= 0.5) {
-    return "text-gold-ink";
+    return "text-mark-ink";
   }
   return "text-danger";
 }
@@ -725,7 +725,7 @@ export function RunDetailPage({
         />
 
         <p className="flex items-start gap-2.5 px-1 text-[12.5px] leading-[1.5] text-muted">
-          <CircleCheckIcon size={16} className="mt-0.5 shrink-0 text-gold-ink" />
+          <CircleCheckIcon size={16} className="mt-0.5 shrink-0 text-mark-ink" />
           <span>
             <span className="font-semibold text-ink-soft">Review mode.</span>{" "}
             Select a case to read the full response and judge explanation, then

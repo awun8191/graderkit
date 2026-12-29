@@ -8,7 +8,7 @@ function EmptyArt() {
       <span className="absolute left-2 top-2.5 block size-12 rotate-[-9deg] rounded-[10px] border border-card-border bg-plate" />
       <span className="absolute left-5 top-1.5 block size-12 rotate-[5deg] rounded-[10px] border border-hairline bg-surface" />
       <span className="absolute left-3.5 top-2.5 block size-12 rotate-[-1deg] rounded-[10px] border border-accent bg-surface">
-        <span className="absolute left-2.5 top-4 block h-[3px] w-6 rounded-[2px] bg-gold" />
+        <span className="absolute left-2.5 top-4 block h-[3px] w-6 rounded-[2px] bg-mark" />
         <span className="absolute left-2.5 top-6.5 block h-[3px] w-4 rounded-[2px] bg-accent" />
       </span>
     </div>

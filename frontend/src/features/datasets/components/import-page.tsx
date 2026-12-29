@@ -48,7 +48,7 @@ function StepHeading({
     <div className="flex items-start gap-3">
       <span
         aria-hidden="true"
-        className="gk-tabular grid size-8 shrink-0 place-items-center rounded-[10px] bg-gold-soft text-[12px] font-bold text-gold-ink"
+        className="gk-tabular grid size-8 shrink-0 place-items-center rounded-[10px] bg-mark-soft text-[12px] font-bold text-mark-ink"
       >
         {step}
       </span>
@@ -266,7 +266,7 @@ export function ImportPage({ projectId }: { projectId: number }) {
           className={cx(
             "flex flex-col items-center gap-3 rounded-[18px] border-2 border-dashed px-5 py-9 text-center transition-colors duration-150 ease-ui",
             dragOver
-              ? "border-accent bg-gold-soft/50"
+              ? "border-accent bg-mark-soft/50"
               : "border-card-border bg-plate/70",
           )}
         >

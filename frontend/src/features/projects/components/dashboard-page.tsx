@@ -570,7 +570,7 @@ export function DashboardPage() {
                                 "gk-tabular grid size-9 shrink-0 place-items-center rounded-[11px] text-[12px] font-bold",
                                 score < 0.5
                                   ? "bg-danger-soft text-danger"
-                                  : "bg-gold-soft text-gold-ink",
+                                  : "bg-mark-soft text-mark-ink",
                               )}
                             >
                               {padNumber(row, 3)}
@@ -649,7 +649,7 @@ export function DashboardPage() {
                     Five steps from a fresh vault to your first scored run.
                   </p>
                 </div>
-                <span className="gk-tabular rounded-[9px] bg-gold-soft px-2.5 py-1 text-[12px] font-semibold text-gold-ink">
+                <span className="gk-tabular rounded-[9px] bg-mark-soft px-2.5 py-1 text-[12px] font-semibold text-mark-ink">
                   {5 - remainingSteps} of 5 done
                 </span>
               </div>

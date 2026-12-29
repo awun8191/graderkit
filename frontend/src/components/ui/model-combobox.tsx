@@ -186,7 +186,7 @@ export function ModelCombobox({
                   onClick={() => onChange(model.id)}
                   className={cx(
                     "flex min-h-11 w-full items-center justify-between gap-2 rounded-[10px] px-2.5 py-1.5 text-left transition-colors duration-150 ease-ui hover:bg-row-hover",
-                    isSelected ? "bg-gold-soft" : "",
+                    isSelected ? "bg-mark-soft" : "",
                   )}
                 >
                   <span className="min-w-0">

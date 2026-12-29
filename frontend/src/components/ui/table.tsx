@@ -284,8 +284,8 @@ export function DataTable<TData extends object>({
       )}
     >
       {selectionEnabled && selectedIds && selectedIds.size > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tag-border bg-gold-soft px-5 py-2.5">
-          <p className="gk-tabular text-[12.5px] font-semibold leading-[1.4] text-gold-ink">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tag-border bg-mark-soft px-5 py-2.5">
+          <p className="gk-tabular text-[12.5px] font-semibold leading-[1.4] text-mark-ink">
             {selectedIds.size} selected
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -293,7 +293,7 @@ export function DataTable<TData extends object>({
             <button
               type="button"
               onClick={clearSelection}
-              className="min-h-9 rounded-[9px] px-2 text-[12.5px] font-semibold leading-[1.4] text-gold-ink underline-offset-4 hover:underline"
+              className="min-h-9 rounded-[9px] px-2 text-[12.5px] font-semibold leading-[1.4] text-mark-ink underline-offset-4 hover:underline"
             >
               Clear selection
             </button>

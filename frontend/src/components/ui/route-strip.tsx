@@ -8,7 +8,7 @@ export type RouteStop = {
 
 /**
  * The three-stop route from queue to human review.
- * Done stops are oxblood, the current stop is marigold with an oxblood rim,
+ * Done stops are evergreen, the current stop is citron with an evergreen rim,
  * future stops are hollow on the porcelain surface.
  */
 export function RouteStrip({
@@ -55,7 +55,7 @@ export function RouteStrip({
               stop.state === "done"
                 ? "border-accent bg-accent"
                 : stop.state === "current"
-                  ? "border-accent bg-gold"
+                  ? "border-accent bg-mark"
                   : "border-card-border-hover bg-surface",
             )}
           />

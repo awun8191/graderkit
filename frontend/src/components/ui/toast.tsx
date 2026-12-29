@@ -94,7 +94,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   ? "bg-toast-danger"
                   : item.tone === "success"
                     ? "bg-toast-success"
-                    : "bg-gold",
+                    : "bg-mark",
               )}
             />
             <div className="min-w-0 flex-1">

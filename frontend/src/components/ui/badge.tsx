@@ -4,7 +4,7 @@ export type BadgeTone = "muted" | "accent" | "success" | "warning" | "danger";
 
 const toneClasses: Record<BadgeTone, string> = {
   muted: "text-muted",
-  accent: "text-gold-ink",
+  accent: "text-mark-ink",
   success: "text-success",
   warning: "text-warning",
   danger: "text-danger",

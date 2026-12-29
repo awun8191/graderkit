@@ -2,7 +2,7 @@
 
 /*
  * Waybill design tokens.
- * Oxblood rail, chalk canvas, porcelain work surfaces, marigold waymarks.
+ * Evergreen rail, chalk canvas, porcelain work surfaces, citron waymarks.
  * Every rounded corner inherits the continuous squircle curve below.
  */
 @font-face {
@@ -29,61 +29,61 @@
 
 @theme {
   /* Surfaces */
-  --color-canvas: #efefea;
-  --color-surface: #fffdf8;
-  --color-plate: #f8f4ec;
-  --color-row-hover: #fbf8f2;
-  --color-selected-row: #fcf5e7;
+  --color-canvas: #eef2ec;
+  --color-surface: #fffef9;
+  --color-plate: #f5f8f2;
+  --color-row-hover: #f8fbf6;
+  --color-selected-row: #e7f1e7;
 
   /* Text */
-  --color-ink: #221b1c;
-  --color-ink-soft: #4b3f3d;
-  --color-muted: #766965;
+  --color-ink: #12251e;
+  --color-ink-soft: #33493f;
+  --color-muted: #5b7065;
 
-  /* Action colour: oxblood */
-  --color-accent: #6b1f2b;
-  --color-accent-bright: #8a2e3c;
-  --color-accent-deep: #50151f;
-  --color-accent-ink: #fffdf8;
+  /* Action colour: evergreen */
+  --color-accent: #15654c;
+  --color-accent-bright: #1f7d60;
+  --color-accent-deep: #0f4a38;
+  --color-accent-ink: #fffef9;
 
   /* Rails and waymarks */
-  --color-shell: #5a1f2a;
-  --color-shell-ink: #fffdf8;
-  --color-shell-muted: #d8bfc0;
-  --color-shell-line: rgba(255, 253, 248, 0.14);
-  --color-shell-hover: rgba(255, 253, 248, 0.07);
-  --color-shell-active: rgba(255, 253, 248, 0.12);
-  --color-gold: #e7a62b;
-  --color-gold-soft: #faebcb;
-  --color-gold-ink: #744608;
+  --color-shell: #0d3b30;
+  --color-shell-ink: #fffef9;
+  --color-shell-muted: #b6d3c4;
+  --color-shell-line: rgba(255, 254, 249, 0.14);
+  --color-shell-hover: rgba(255, 254, 249, 0.07);
+  --color-shell-active: rgba(255, 254, 249, 0.12);
+  --color-mark: #c6e06a;
+  --color-mark-soft: #ebf4d6;
+  --color-mark-ink: #3c5410;
 
   /* Lines */
-  --color-hairline: #e7e0d4;
-  --color-card-border: #ddd5c8;
-  --color-card-border-hover: #94867a;
-  --color-line-strong: #94867a;
-  --color-track: #e8dfd2;
-  --color-route-line: #e1d9cb;
+  --color-hairline: #dce5dd;
+  --color-card-border: #cbd8ce;
+  --color-card-border-hover: #73897e;
+  --color-line-strong: #6c8378;
+  --color-track: #dfe8df;
+  --color-route-line: #d4e0d6;
 
   /* States */
-  --color-success: #3d6b52;
-  --color-success-soft: #e4efe7;
-  --color-warning: #744608;
-  --color-warning-soft: #faebcb;
+  --color-success: #256a40;
+  --color-success-soft: #e0f0e5;
+  --color-warning: #7a4b00;
+  --color-warning-soft: #fbecc8;
   --color-danger: #a63324;
   --color-danger-soft: #f7e1dc;
-  --color-toast-success: #8ac7a3;
+  --color-toast-success: #8fd6b0;
   --color-toast-danger: #f19a8b;
 
   /* Supporting tokens */
-  --color-tag-bg: #faebcb;
-  --color-tag-border: #e8cf9d;
-  --color-accent-soft: #f6ebe6;
-  --color-ink-hover: rgba(34, 27, 28, 0.06);
-  --color-overlay: rgba(34, 27, 28, 0.42);
-  --color-focus: #8c4a00;
-  --color-skeleton: #eae3d7;
-  --color-selection: #f4d99f;
+  --color-tag-bg: #ebf4d6;
+  --color-tag-border: #c7d9a6;
+  --color-accent-soft: #e3f0e9;
+  --color-ink-hover: rgba(18, 37, 30, 0.06);
+  --color-overlay: rgba(11, 31, 24, 0.44);
+  --color-focus: #0b5a44;
+  --color-skeleton: #e2ebe3;
+  --color-selection: #cfe7b1;
 
   /* One continuous corner system */
   --radius-xs: 8px;
@@ -94,9 +94,9 @@
   --radius-panel-sm: 18px;
   --radius-2xl: 26px;
 
-  --shadow-panel: 0 18px 40px -34px rgba(56, 27, 32, 0.38);
-  --shadow-pop: 0 24px 48px -22px rgba(56, 27, 32, 0.42);
-  --shadow-soft: 0 1px 2px rgba(56, 27, 32, 0.06);
+  --shadow-panel: 0 18px 40px -34px rgba(9, 40, 31, 0.34);
+  --shadow-pop: 0 24px 48px -22px rgba(9, 40, 31, 0.4);
+  --shadow-soft: 0 1px 2px rgba(9, 40, 31, 0.06);
 
   --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
@@ -212,7 +212,7 @@
     background: linear-gradient(
       100deg,
       transparent 20%,
-      rgba(255, 253, 248, 0.58) 50%,
+      rgba(255, 254, 249, 0.58) 50%,
       transparent 80%
     );
     transform: translateX(-100%);

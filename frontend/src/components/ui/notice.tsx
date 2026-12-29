@@ -21,7 +21,7 @@ export function Notice({
     tone === "danger"
       ? "border-danger/25 bg-danger-soft"
       : tone === "accent"
-        ? "border-tag-border bg-gold-soft/60"
+        ? "border-tag-border bg-mark-soft/60"
         : "border-tag-border bg-warning-soft";
 
   const iconClass =
@@ -29,7 +29,7 @@ export function Notice({
       ? "text-warning"
       : tone === "danger"
         ? "text-danger"
-        : "text-gold-ink";
+        : "text-mark-ink";
 
   const Icon = tone === "warning" ? LockIcon : AlertIcon;
 

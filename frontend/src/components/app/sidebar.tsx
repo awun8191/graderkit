@@ -39,14 +39,14 @@ function itemClass(active: boolean, tone: Tone): string {
     return cx(
       navBase,
       active
-        ? "bg-shell-active text-shell-ink [&_svg]:text-gold"
+        ? "bg-shell-active text-shell-ink [&_svg]:text-mark"
         : "text-shell-muted hover:bg-shell-hover hover:text-shell-ink",
     );
   }
   return cx(
     navBase,
     active
-      ? "bg-gold-soft text-accent [&_svg]:text-accent"
+      ? "bg-mark-soft text-accent [&_svg]:text-accent"
       : "text-ink-soft hover:bg-row-hover hover:text-ink",
   );
 }
@@ -110,7 +110,7 @@ function VaultBlock({ tone, onDone }: { tone: Tone; onDone?: () => void }) {
           aria-hidden="true"
           className={cx(
             "grid size-8 shrink-0 place-items-center rounded-[10px]",
-            dark ? "text-gold" : "bg-shell text-gold",
+            dark ? "text-mark" : "bg-shell text-mark",
           )}
         >
           {unlocked ? <UnlockIcon size={17} /> : <LockIcon size={17} />}
@@ -165,7 +165,7 @@ function VaultBlock({ tone, onDone }: { tone: Tone; onDone?: () => void }) {
             className={cx(
               "inline-flex min-h-9 items-center rounded-[10px] px-2.5 text-[12.5px] font-semibold transition-colors duration-150 ease-ui disabled:opacity-60 max-md:min-h-11",
               dark
-                ? "bg-gold text-shell hover:bg-gold/90"
+                ? "bg-mark text-shell hover:bg-mark/90"
                 : "bg-accent text-accent-ink hover:bg-accent-deep",
             )}
           >
@@ -251,7 +251,7 @@ function ProjectBlock({
       <div className="flex items-center gap-2.5 px-2 pb-3">
         <span
           aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-gold text-[15px] font-bold text-shell"
+          className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-mark text-[15px] font-bold text-shell"
         >
           {glyph}
         </span>

@@ -603,7 +603,7 @@ export function ProvidersPage() {
         <section className="gk-panel flex flex-col gap-5 p-6 sm:flex-row sm:p-8">
           <span
             aria-hidden="true"
-            className="grid size-14 shrink-0 place-items-center rounded-[18px] bg-shell text-gold"
+            className="grid size-14 shrink-0 place-items-center rounded-[18px] bg-shell text-mark"
           >
             <LockIcon size={26} />
           </span>
@@ -626,7 +626,7 @@ export function ProvidersPage() {
                 "Lock the vault again at any time",
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2.5">
-                  <KeyIcon size={15} className="shrink-0 text-gold-ink" />
+                  <KeyIcon size={15} className="shrink-0 text-mark-ink" />
                   {item}
                 </li>
               ))}
@@ -658,7 +658,7 @@ export function ProvidersPage() {
                 </p>
               </div>
               {keysQuery.data ? (
-                <span className="gk-tabular rounded-[9px] bg-gold-soft px-2.5 py-1 text-[12px] font-semibold text-gold-ink">
+                <span className="gk-tabular rounded-[9px] bg-mark-soft px-2.5 py-1 text-[12px] font-semibold text-mark-ink">
                   {keysQuery.data.length}{" "}
                   {keysQuery.data.length === 1 ? "key" : "keys"} stored
                 </span>

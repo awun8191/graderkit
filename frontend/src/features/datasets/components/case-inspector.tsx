@@ -215,7 +215,7 @@ function HumanTab({
                       {formatScore(rating.score)}
                     </span>
                     {rating.label ? (
-                      <span className="rounded-[7px] bg-gold-soft px-2 py-0.5 text-[11.5px] font-semibold text-gold-ink">
+                      <span className="rounded-[7px] bg-mark-soft px-2 py-0.5 text-[11.5px] font-semibold text-mark-ink">
                         {rating.label}
                       </span>
                     ) : null}

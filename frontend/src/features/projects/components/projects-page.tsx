@@ -43,7 +43,7 @@ function ProjectCard({
   return (
     <article className="gk-panel flex flex-col p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
-        <span className="gk-tabular inline-flex h-8 items-center rounded-[10px] bg-gold-soft px-2.5 text-[12.5px] font-semibold text-gold-ink">
+        <span className="gk-tabular inline-flex h-8 items-center rounded-[10px] bg-mark-soft px-2.5 text-[12.5px] font-semibold text-mark-ink">
           {padNumber(index + 1)}
         </span>
         <DropdownMenu
