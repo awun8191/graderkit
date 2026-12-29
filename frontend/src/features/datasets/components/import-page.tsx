@@ -73,7 +73,7 @@ export function ImportPage({ projectId }: { projectId: number }) {
   const datasetsQuery = useDatasets(projectId);
   const previewCsv = usePreviewCsv();
   const createDataset = useCreateDataset(projectId);
-  const importCsv = useImportCsv();
+  const importCsv = useImportCsv(projectId);
 
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<CsvPreview | null>(null);

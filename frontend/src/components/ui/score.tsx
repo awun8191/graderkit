@@ -28,7 +28,7 @@ export function Score({
       {showBar ? (
         <span
           aria-hidden="true"
-          className="block h-1.5 w-12 overflow-hidden rounded-[4px] bg-[#e8dfd2]"
+          className="block h-1.5 w-12 overflow-hidden rounded-[4px] bg-track"
         >
           <span
             className="block h-full rounded-[4px] bg-accent"

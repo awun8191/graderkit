@@ -66,6 +66,10 @@ All values are CSS custom properties in the `@theme` block of `globals.css`.
 | `danger` | `#A63324` | Failed status, destructive actions, errors |
 | `danger-soft` | `#F7E1DC` | Error background |
 | `focus` | `#8C4A00` | Focus outline |
+| `track` | `#E8DFD2` | Progress and score bar tracks |
+| `route-line` | `#E1D9CB` | Route strip connecting track |
+| `skeleton` | `#EAE3D7` | Skeleton blocks and loading placeholders |
+| `selection` | `#F4D99F` | Selected text background, with `ink` text |
 
 Rules:
 
@@ -131,7 +135,8 @@ The radius scale:
 | 10px (`--radius-sm`) | 10px | Small buttons, page arrows, project glyph, brand mark |
 | 12px (`--radius-md`) | 12px | Buttons, inputs, selects, rail links |
 | 16px (`--radius-lg`) | 16px | Callouts, notices, inner cards, progressive panels |
-| 22px (`--radius-xl`) | 22px | Outer panels; 18px below 640px |
+| 18px (`--radius-panel-sm`) | 18px | Outer panels below 640px |
+| 22px (`--radius-xl`) | 22px | Outer panels |
 | 24px | 24px | Dialogs |
 | 26px (`--radius-2xl`) | 26px | Side sheet and mobile drawer leading corners |
 

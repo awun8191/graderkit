@@ -62,6 +62,8 @@
   --color-card-border: #ddd5c8;
   --color-card-border-hover: #94867a;
   --color-line-strong: #94867a;
+  --color-track: #e8dfd2;
+  --color-route-line: #e1d9cb;
 
   /* States */
   --color-success: #3d6b52;
@@ -80,6 +82,8 @@
   --color-ink-hover: rgba(34, 27, 28, 0.06);
   --color-overlay: rgba(34, 27, 28, 0.42);
   --color-focus: #8c4a00;
+  --color-skeleton: #eae3d7;
+  --color-selection: #f4d99f;
 
   /* One continuous corner system */
   --radius-xs: 8px;
@@ -87,6 +91,7 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 22px;
+  --radius-panel-sm: 18px;
   --radius-2xl: 26px;
 
   --shadow-panel: 0 18px 40px -34px rgba(56, 27, 32, 0.38);
@@ -142,8 +147,8 @@
   }
 
   ::selection {
-    background: #f4d99f;
-    color: #221b1c;
+    background: var(--color-selection);
+    color: var(--color-ink);
   }
 
   :focus-visible {
@@ -197,7 +202,7 @@
   .gk-shimmer {
     position: relative;
     overflow: hidden;
-    background: #eae3d7;
+    background: var(--color-skeleton);
   }
 
   .gk-shimmer::after {
@@ -229,7 +234,7 @@
 
 @media (max-width: 640px) {
   .gk-panel {
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-panel-sm);
   }
 }
 

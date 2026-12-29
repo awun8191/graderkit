@@ -9,11 +9,17 @@ import { queryKeys } from "@/lib/query-keys";
 
 import { createRating, deleteRating, listRatings, type RatingCreateInput } from "./api";
 
-export function useRatings(caseId: number | null) {
+export function useRatings(
+  caseId: number | null,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: queryKeys.ratings(caseId ?? 0),
     queryFn: () => listRatings(caseId as number),
-    enabled: Boolean(caseId),
+    enabled: Boolean(caseId) && (options?.enabled ?? true),
+    // Keep a recorded failure available to new observers instead of
+    // refetching on every mount. The Retry buttons still call refetch.
+    retryOnMount: false,
   });
 }
 
@@ -50,10 +56,16 @@ export function useCreateRating(caseId: number) {
       return { previous };
     },
     onError: (error, _input, context) => {
-      if (context?.previous) {
+      if (context?.previous !== undefined) {
         queryClient.setQueryData(queryKeys.ratings(caseId), context.previous);
       } else {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.ratings(caseId) });
+        // The list had no cached data yet (for example while showing a load
+        // error). Reset the query so the optimistic rating is dropped at once
+        // and the error state returns as the refetch settles.
+        void queryClient.resetQueries({
+          queryKey: queryKeys.ratings(caseId),
+          exact: true,
+        });
       }
       toast({
         title: "The rating was not saved.",
@@ -64,8 +76,10 @@ export function useCreateRating(caseId: number) {
     onSuccess: () => {
       toast({ title: "Rating saved.", tone: "success" });
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.ratings(caseId) });
+    onSettled: (_data, error) => {
+      if (!error) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.ratings(caseId) });
+      }
       invalidateViews();
     },
   });

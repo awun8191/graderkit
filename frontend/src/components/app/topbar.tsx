@@ -120,7 +120,7 @@ export function TopbarFallback() {
       aria-hidden="true"
       className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-hairline bg-canvas px-4 md:px-9"
     >
-      <div className="hidden h-3 w-44 rounded-[6px] bg-[#eae3d7] md:block" />
+      <div className="hidden h-3 w-44 rounded-[6px] bg-skeleton md:block" />
     </header>
   );
 }

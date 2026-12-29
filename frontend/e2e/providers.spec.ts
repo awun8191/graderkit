@@ -6,8 +6,14 @@ const keyLabel = `E2E Fake OpenAI ${Date.now()}`;
 
 async function ensureUnlocked(page: Page) {
   const sidebar = page.locator("aside");
-  const statusLabel = sidebar.getByText(/^Vault (not set up|locked|unlocked|checking|status unavailable)$/i);
+  const statusLabel = sidebar.getByText(
+    /^Vault (checking|status unavailable|not set up|locked|unlocked)$/i,
+  );
   await expect(statusLabel).toBeVisible();
+  // Wait for the vault status query to settle before choosing an action.
+  await expect(statusLabel).not.toHaveText(
+    /^Vault (checking|status unavailable)$/i,
+  );
   const status = (await statusLabel.innerText()).toLowerCase();
 
   if (status === "vault not set up") {
@@ -29,8 +35,9 @@ async function ensureUnlocked(page: Page) {
     await dialog.locator("#unlock-passphrase").fill(passphrase);
     await dialog.getByRole("button", { name: "Unlock", exact: true }).click();
     await expect(dialog).toBeHidden();
-    await expect(sidebar.getByText(/^Vault unlocked$/i)).toBeVisible();
   }
+
+  await expect(sidebar.getByText(/^Vault unlocked$/i)).toBeVisible();
 }
 
 test("vault, keys, model browser, lock and unlock work with the real API", async ({ page }) => {

@@ -17,7 +17,7 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(clamped * 100)}
-      className={cx("h-1.5 w-full overflow-hidden rounded-[4px] bg-[#e8dfd2]", className)}
+      className={cx("h-1.5 w-full overflow-hidden rounded-[4px] bg-track", className)}
     >
       <div
         className="h-full rounded-[4px] bg-accent transition-[width] duration-200 ease-ui"

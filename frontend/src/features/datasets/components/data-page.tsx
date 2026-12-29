@@ -47,10 +47,32 @@ type SortKey = (typeof VALID_SORTS)[number];
 
 const urlOptions = { history: "replace" as const };
 
-function HumanRatingCell({ caseId }: { caseId: number }) {
-  const ratingsQuery = useRatings(caseId);
-  if (ratingsQuery.isLoading) {
+type RatingsState = "checking" | "ready" | "unavailable";
+
+function UnavailableRating() {
+  return (
+    <span
+      className="text-[12.5px] text-muted"
+      title="Ratings could not be loaded from the API."
+    >
+      Unavailable
+    </span>
+  );
+}
+
+function HumanRatingCell({
+  caseId,
+  ratingsState,
+}: {
+  caseId: number;
+  ratingsState: RatingsState;
+}) {
+  const ratingsQuery = useRatings(caseId, { enabled: ratingsState === "ready" });
+  if (ratingsState === "checking" || ratingsQuery.isLoading) {
     return <Skeleton className="ml-auto h-3.5 w-9" />;
+  }
+  if (ratingsState === "unavailable" || ratingsQuery.isError) {
+    return <UnavailableRating />;
   }
   const latest = ratingsQuery.data?.[0];
   if (!latest || latest.score === null || latest.score === undefined) {
@@ -152,6 +174,17 @@ export function DataPage({ projectId }: { projectId: number }) {
   const total = casesQuery.data?.total ?? 0;
   const pages = casesQuery.data?.pages ?? 0;
   const rows = casesQuery.data?.items ?? [];
+
+  // Probe the ratings endpoint once per page before asking for ratings on
+  // every row. If the endpoint is missing or failing, all cells show an
+  // honest unavailable state instead of fanning out one request per case.
+  const ratingsProbe = useRatings(rows[0]?.id ?? null);
+  const ratingsState: RatingsState =
+    rows.length === 0 || ratingsProbe.isSuccess
+      ? "ready"
+      : ratingsProbe.isError
+        ? "unavailable"
+        : "checking";
 
   const sortState: SortState = { id: safeSort, desc: safeOrder === "desc" };
 
@@ -269,7 +302,9 @@ export function DataPage({ projectId }: { projectId: number }) {
       id: "human",
       header: "Human rating",
       align: "right",
-      cell: (caseItem) => <HumanRatingCell caseId={caseItem.id} />,
+      cell: (caseItem) => (
+        <HumanRatingCell caseId={caseItem.id} ratingsState={ratingsState} />
+      ),
     },
     {
       id: "actions",

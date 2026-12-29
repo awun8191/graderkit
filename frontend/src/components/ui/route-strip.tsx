@@ -39,7 +39,7 @@ export function RouteStrip({
     >
       <span
         aria-hidden="true"
-        className="absolute left-[9px] right-[9px] top-[9px] h-[3px] -translate-y-1/2 rounded-[2px] bg-[#e1d9cb]"
+        className="absolute left-[9px] right-[9px] top-[9px] h-[3px] -translate-y-1/2 rounded-[2px] bg-route-line"
       />
       <span
         aria-hidden="true"
