@@ -115,6 +115,7 @@ Backend (Python 3.14 and uv):
 ```bash
 cd backend
 uv sync
+uv run alembic upgrade head
 uv run uvicorn graderkit.main:app --reload --port 8000
 uv run pytest
 uv run ruff check

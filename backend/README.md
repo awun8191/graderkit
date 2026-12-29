@@ -6,6 +6,7 @@ FastAPI, SQLAlchemy 2.1, SQLite and Alembic on Python 3.14.
 
 ```bash
 uv sync                 # create the virtual environment and install dependencies
+uv run alembic upgrade head   # create or update the SQLite database
 uv run uvicorn graderkit.main:app --reload --port 8000
 uv run pytest           # run the tests
 uv run ruff check       # lint
