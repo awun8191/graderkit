@@ -386,15 +386,16 @@ export function CaseInspector({
                   {judgment.status === "completed" ? (
                     <Collapsible title="Raw output">
                       <pre className="gk-sheet-scroll max-h-64 overflow-auto whitespace-pre-wrap break-words bg-plate p-3 font-mono text-[12px] leading-[1.5] text-ink">
-                        {JSON.stringify(
-                          {
-                            label: judgment.label,
-                            score: judgment.score,
-                            explanation: judgment.explanation,
-                          },
-                          null,
-                          2,
-                        )}
+                        {judgment.raw_output ??
+                          JSON.stringify(
+                            {
+                              label: judgment.label,
+                              score: judgment.score,
+                              explanation: judgment.explanation,
+                            },
+                            null,
+                            2,
+                          )}
                       </pre>
                     </Collapsible>
                   ) : null}
