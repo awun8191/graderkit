@@ -121,19 +121,10 @@ export const problemMiddleware: Middleware = {
  * The generated schema paths include the `/api/v1` prefix, so the client uses
  * the same origin as its base URL and requests go to `/api/v1/*`.
  *
- * The mock handler import sits behind a literal env check so a build with
- * NEXT_PUBLIC_USE_MOCKS unset drops the mock module from the bundle.
+ * Every request goes to the real API. There is no development mock switch.
  */
 export const api = createClient<paths>({
   baseUrl: "",
-  ...(process.env.NEXT_PUBLIC_USE_MOCKS === "1"
-    ? {
-        fetch: async (request: Request): Promise<Response> => {
-          const { handleMockRequest } = await import("@/lib/mocks/handler");
-          return handleMockRequest(request);
-        },
-      }
-    : {}),
 });
 
 api.use(problemMiddleware);

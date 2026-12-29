@@ -7,15 +7,20 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { PageHeader, SectionHeading } from "@/components/app/page-header";
+import { MissingResource, PageHeader } from "@/components/app/page-header";
 import { TopbarAction } from "@/components/app/topbar-action";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Field, Input, describedBy } from "@/components/ui/form-controls";
-import { MoreHorizontalIcon } from "@/components/ui/icons";
+import {
+  Field,
+  FormError,
+  Input,
+  describedBy,
+} from "@/components/ui/form-controls";
+import { MoreHorizontalIcon, PlusIcon } from "@/components/ui/icons";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -103,6 +108,7 @@ function NewEvaluatorForm({
         <Input
           id="evaluator-name"
           autoFocus
+          placeholder="For example: Support answer quality"
           invalid={Boolean(errors.name)}
           {...describedBy("evaluator-name", undefined, errors.name?.message)}
           {...register("name")}
@@ -110,17 +116,13 @@ function NewEvaluatorForm({
       </Field>
       <Field
         id="evaluator-kind"
-        label="Kind"
+        label="Type"
         helper="GraderKit adds two starter levels. Edit them after you create the evaluator."
       >
         <Input id="evaluator-kind" value="Instruction alignment" readOnly disabled />
       </Field>
-      {serverError ? (
-        <p role="alert" className="border border-danger bg-danger-soft px-3 py-2 text-[12px] leading-[1.5] text-danger">
-          {serverError}
-        </p>
-      ) : null}
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      {serverError ? <FormError>{serverError}</FormError> : null}
+      <div className="mt-2 flex flex-wrap items-center gap-2.5">
         <Button type="submit" variant="primary" pending={createEvaluator.isPending}>
           Create evaluator
         </Button>
@@ -185,28 +187,37 @@ export function EvaluatorsPage({ projectId }: { projectId: number }) {
   const columns: DataTableColumn<Evaluator>[] = [
     {
       id: "name",
-      header: "Name",
+      header: "Evaluator",
       cell: (evaluator) => (
-        <Link
-          href={`/projects/${projectId}/evaluators/${evaluator.id}`}
-          onClick={(event) => event.stopPropagation()}
-          className="text-[14px] font-medium leading-[1.45] text-ink underline-offset-4 hover:text-accent hover:underline"
-        >
-          {evaluator.name}
-        </Link>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <Link
+            href={`/projects/${projectId}/evaluators/${evaluator.id}`}
+            onClick={(event) => event.stopPropagation()}
+            className="text-[14px] font-semibold leading-[1.4] text-ink underline-offset-4 hover:text-accent hover:underline"
+          >
+            {evaluator.name}
+          </Link>
+          <span className="text-[12px] leading-[1.35] text-muted">
+            Updated {formatDateTime(evaluator.updated_at)}
+          </span>
+        </div>
       ),
     },
     {
       id: "kind",
-      header: "Kind",
-      cell: () => <span className="text-[13px] text-ink-soft">Instruction alignment</span>,
+      header: "Type",
+      cell: () => (
+        <span className="text-[13px] leading-[1.45] text-ink-soft">
+          Instruction alignment
+        </span>
+      ),
     },
     {
       id: "levels",
       header: "Levels",
       align: "right",
       cell: (evaluator) => (
-        <span className="gk-tabular font-mono text-[12px] text-ink">
+        <span className="gk-tabular text-[13px] font-semibold text-ink">
           {evaluator.rubric.levels.length}
         </span>
       ),
@@ -218,24 +229,15 @@ export function EvaluatorsPage({ projectId }: { projectId: number }) {
         project?.default_evaluator_id === evaluator.id ? (
           <Badge tone="accent">Default</Badge>
         ) : (
-          <span className="text-muted">-</span>
+          <span className="text-[12.5px] text-muted">-</span>
         ),
-    },
-    {
-      id: "updated",
-      header: "Updated",
-      cell: (evaluator) => (
-        <span className="gk-tabular font-mono text-[11px] leading-[1.4] text-muted">
-          {formatDateTime(evaluator.updated_at)}
-        </span>
-      ),
     },
     {
       id: "actions",
       header: "Actions",
       headerHidden: true,
       align: "right",
-      mobile: false,
+      mobile: true,
       cell: (evaluator) => (
         <div className="flex justify-end">
           <DropdownMenu
@@ -245,7 +247,8 @@ export function EvaluatorsPage({ projectId }: { projectId: number }) {
               {
                 id: "open",
                 label: "Open",
-                onSelect: () => router.push(`/projects/${projectId}/evaluators/${evaluator.id}`),
+                onSelect: () =>
+                  router.push(`/projects/${projectId}/evaluators/${evaluator.id}`),
               },
               {
                 id: "default",
@@ -268,91 +271,75 @@ export function EvaluatorsPage({ projectId }: { projectId: number }) {
 
   if (evaluatorsQuery.isError && isNotFound(evaluatorsQuery.error)) {
     return (
-      <div className="flex flex-col gap-8">
-        <div className="border-b border-hairline pb-6">
-          <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.14em] text-accent">
-            Not found
-          </p>
-          <h1 className="mt-2 text-[32px] font-bold leading-[1.05] tracking-[-0.02em] text-ink">
-            This project does not exist.
-          </h1>
-          <p className="mt-2 text-[15px] leading-[1.6] text-ink-soft">
-            Check the project ID or return to the project list.
-          </p>
-        </div>
-        <div>
-          <Link href="/projects" className={buttonClasses({ variant: "primary" })}>
-            Back to projects
-          </Link>
-        </div>
-      </div>
+      <MissingResource
+        kicker="Not found"
+        title="This project does not exist."
+        description="Check the project ID or return to the project list."
+        href="/projects"
+        linkLabel="Back to projects"
+      />
     );
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <TopbarAction>
-        <Button size="small" variant="primary" onClick={() => setCreateOpen(true)}>
+        <Button variant="primary" onClick={() => setCreateOpen(true)}>
+          <PlusIcon size={15} />
           New evaluator
         </Button>
       </TopbarAction>
       <PageHeader
-        kicker={`Project / ${padNumber(projectId, 2)} / Evaluators`}
+        kicker={`Project ${padNumber(projectId)}`}
         title="Evaluators"
-        description="Manage the rubrics that judge model answers."
+        description="Write the rubrics that judge model answers. Each evaluator stores its levels and an optional custom prompt."
         actions={
           <Button variant="primary" onClick={() => setCreateOpen(true)}>
+            <PlusIcon size={15} />
             New evaluator
           </Button>
         }
       />
 
-      <div className="flex flex-col gap-4">
-        <SectionHeading
-          kicker="Rubrics"
-          title="Project evaluators"
-          description="Each evaluator stores a rubric and an optional judge prompt."
-        />
-        <DataTable
-          data={evaluators}
-          columns={columns}
-          rowId={(evaluator) => String(evaluator.id)}
-          caption="Evaluators of this project"
-          total={evaluators.length}
-          page={1}
-          limit={Math.max(100, evaluators.length)}
-          pages={1}
-          onPageChange={() => undefined}
-          onLimitChange={() => undefined}
-          loading={evaluatorsQuery.isLoading}
-          error={
-            evaluatorsQuery.isError
-              ? {
-                  message: describeError(evaluatorsQuery.error),
-                  nextStep: errorNextStep(evaluatorsQuery.error),
-                }
-              : null
-          }
-          onRetry={() => void evaluatorsQuery.refetch()}
-          onRowClick={(evaluator) =>
-            router.push(`/projects/${projectId}/evaluators/${evaluator.id}`)
-          }
-          hidePagination
-          itemLabel="EVALUATORS"
-          mobilePrimaryColumnId="name"
-          empty={
-            <EmptyState
-              kicker="No evaluators yet"
-              message="Create an evaluator to score answers with your rubric."
-              action={
-                <Button variant="primary" onClick={() => setCreateOpen(true)}>
-                  New evaluator
-                </Button>
+      <DataTable
+        data={evaluators}
+        columns={columns}
+        rowId={(evaluator) => String(evaluator.id)}
+        caption="Evaluators of this project"
+        total={evaluators.length}
+        page={1}
+        limit={Math.max(100, evaluators.length)}
+        pages={1}
+        onPageChange={() => undefined}
+        onLimitChange={() => undefined}
+        loading={evaluatorsQuery.isLoading}
+        error={
+          evaluatorsQuery.isError
+            ? {
+                message: describeError(evaluatorsQuery.error),
+                nextStep: errorNextStep(evaluatorsQuery.error),
               }
-            />
-          }
-        />
-      </div>
+            : null
+        }
+        onRetry={() => void evaluatorsQuery.refetch()}
+        onRowClick={(evaluator) =>
+          router.push(`/projects/${projectId}/evaluators/${evaluator.id}`)
+        }
+        hidePagination
+        itemLabel="evaluators"
+        mobilePrimaryColumnId="name"
+        empty={
+          <EmptyState
+            kicker="No evaluators yet"
+            message="Create an evaluator to score answers with your own rubric. It starts with two levels you can edit."
+            action={
+              <Button variant="primary" onClick={() => setCreateOpen(true)}>
+                New evaluator
+              </Button>
+            }
+          />
+        }
+      />
 
       <Dialog
         open={createOpen}
@@ -361,7 +348,10 @@ export function EvaluatorsPage({ projectId }: { projectId: number }) {
         description="Name the rubric. You can add levels and a custom judge prompt after you create it."
       >
         {createOpen ? (
-          <NewEvaluatorForm projectId={projectId} onClose={() => setCreateOpen(false)} />
+          <NewEvaluatorForm
+            projectId={projectId}
+            onClose={() => setCreateOpen(false)}
+          />
         ) : null}
       </Dialog>
 
@@ -375,8 +365,12 @@ export function EvaluatorsPage({ projectId }: { projectId: number }) {
             : undefined
         }
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="danger" pending={deleteEvaluator.isPending} onClick={confirmDelete}>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            variant="danger"
+            pending={deleteEvaluator.isPending}
+            onClick={confirmDelete}
+          >
             Delete evaluator
           </Button>
           <Button variant="secondary" onClick={() => setDeleteTarget(null)}>

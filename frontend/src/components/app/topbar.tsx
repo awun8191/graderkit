@@ -10,16 +10,16 @@ import { Wordmark } from "./wordmark";
 
 export function buildBreadcrumbs(pathname: string): string[] {
   if (pathname === "/") {
-    return ["Dashboard"];
+    return ["Workspace", "Overview"];
   }
   if (pathname.startsWith("/settings/providers")) {
-    return ["Settings", "Providers"];
+    return ["Workspace", "Providers"];
   }
   const projectMatch = /^\/projects\/(\d+)(?:\/(.*))?$/.exec(pathname);
   if (projectMatch) {
     const projectId = padNumber(projectMatch[1], 2);
     const rest = (projectMatch[2] ?? "").split("/").filter(Boolean);
-    const crumbs = ["Project", projectId];
+    const crumbs = ["Workspace", `Project ${projectId}`];
     if (rest.length === 0) {
       return crumbs;
     }
@@ -40,7 +40,7 @@ export function buildBreadcrumbs(pathname: string): string[] {
     }
     if (section === "runs") {
       if (rest[1]) {
-        crumbs.push("Run", rest[1]);
+        crumbs.push("Runs", `Run ${rest[1]}`);
       } else {
         crumbs.push("Runs");
       }
@@ -49,12 +49,15 @@ export function buildBreadcrumbs(pathname: string): string[] {
     return [...crumbs, ...rest.map((part) => part.replace(/-/g, " "))];
   }
   if (pathname.startsWith("/projects")) {
-    return ["Projects"];
+    return ["Workspace", "Projects"];
   }
-  return pathname
-    .split("/")
-    .filter(Boolean)
-    .map((part) => part.replace(/-/g, " "));
+  return [
+    "Workspace",
+    ...pathname
+      .split("/")
+      .filter(Boolean)
+      .map((part) => part.replace(/-/g, " ")),
+  ];
 }
 
 export function Topbar({
@@ -68,37 +71,44 @@ export function Topbar({
   const crumbs = buildBreadcrumbs(pathname);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-hairline bg-surface px-4 md:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-hairline bg-canvas/95 px-4 backdrop-blur-sm md:px-9">
       <div className="flex min-w-0 items-center gap-3">
         <span className="md:hidden">
-          <Wordmark />
+          <Wordmark tone="ink" compact />
         </span>
         <nav
           aria-label="Breadcrumb"
-          className="hidden min-w-0 items-center gap-2 whitespace-nowrap font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted md:flex"
+          className="hidden min-w-0 items-center gap-1.5 whitespace-nowrap text-[13px] leading-[1.4] text-muted md:flex"
         >
-          {crumbs.map((crumb, index) => (
-            <Fragment key={`${crumb}-${index}`}>
-              {index > 0 ? <span aria-hidden="true">/</span> : null}
-              <span
-                aria-current={index === crumbs.length - 1 ? "page" : undefined}
-                className={index === crumbs.length - 1 ? "text-ink" : undefined}
-              >
-                {crumb}
-              </span>
-            </Fragment>
-          ))}
+          {crumbs.map((crumb, index) => {
+            const last = index === crumbs.length - 1;
+            return (
+              <Fragment key={`${crumb}-${index}`}>
+                {index > 0 ? (
+                  <span aria-hidden="true" className="text-card-border-hover">
+                    /
+                  </span>
+                ) : null}
+                <span
+                  aria-current={last ? "page" : undefined}
+                  className={last ? "font-semibold text-ink" : undefined}
+                >
+                  {crumb}
+                </span>
+              </Fragment>
+            );
+          })}
         </nav>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <div className="hidden lg:flex lg:items-center lg:gap-2">{action}</div>
+        <div className="hidden items-center gap-2 lg:flex">{action}</div>
         <button
           type="button"
           onClick={onOpenMenu}
           aria-label="Open menu"
-          className="inline-flex size-11 items-center justify-center rounded-lg border border-card-border text-ink transition-colors duration-150 ease-ui hover:border-card-border-hover md:hidden"
+          className="inline-flex size-11 items-center justify-center rounded-[12px] border border-line-strong bg-surface text-ink transition-colors duration-150 ease-ui hover:border-ink md:hidden"
         >
-          <MenuIcon size={18} />
+          <MenuIcon size={19} />
         </button>
       </div>
     </header>
@@ -109,9 +119,9 @@ export function TopbarFallback() {
   return (
     <header
       aria-hidden="true"
-      className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-hairline bg-surface px-4 md:px-8"
+      className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-hairline bg-canvas px-4 md:px-9"
     >
-      <div className="hidden h-3 w-40 bg-plate md:block" />
+      <div className="hidden h-3 w-44 rounded-[6px] bg-[#eae3d7] md:block" />
     </header>
   );
 }

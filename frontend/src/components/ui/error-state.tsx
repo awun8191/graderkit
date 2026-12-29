@@ -22,16 +22,25 @@ export function ErrorState({
     <div
       role="alert"
       className={cx(
-        "flex flex-col gap-3 border border-danger bg-danger-soft p-4 sm:flex-row sm:items-start sm:justify-between",
+        "flex flex-col gap-3 rounded-[16px] border border-danger/25 bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between",
         className,
       )}
     >
       <div className="flex items-start gap-3">
-        <AlertIcon size={16} className="mt-0.5 shrink-0 text-danger" />
+        <span
+          aria-hidden="true"
+          className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-surface/80 text-danger"
+        >
+          <AlertIcon size={17} />
+        </span>
         <div>
-          <p className="text-[14px] font-medium leading-[1.45] text-danger">{message}</p>
+          <p className="text-[14px] font-semibold leading-[1.4] text-danger">
+            {message}
+          </p>
           {nextStep ? (
-            <p className="mt-1 text-[13px] leading-[1.5] text-ink-soft">{nextStep}</p>
+            <p className="mt-1 text-[13px] leading-[1.5] text-ink-soft">
+              {nextStep}
+            </p>
           ) : null}
         </div>
       </div>

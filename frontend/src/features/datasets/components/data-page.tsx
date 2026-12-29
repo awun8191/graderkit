@@ -1,21 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import {
-  parseAsInteger,
-  parseAsString,
-  useQueryState,
-} from "nuqs";
+import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { useEffect, useMemo, useState } from "react";
 
-import { PageHeader, PageLoading } from "@/components/app/page-header";
+import {
+  MissingResource,
+  PageHeader,
+  PageLoading,
+} from "@/components/app/page-header";
 import { TopbarAction } from "@/components/app/topbar-action";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { DensityToggle } from "@/components/ui/density-toggle";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/form-controls";
-import { MoreHorizontalIcon, SearchIcon } from "@/components/ui/icons";
+import { DownloadIcon, MoreHorizontalIcon, UploadIcon } from "@/components/ui/icons";
+import { SearchInput } from "@/components/ui/search-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DataTable,
@@ -32,13 +33,13 @@ import {
   type CaseListParams,
 } from "@/lib/api/client";
 import { downloadTextFile } from "@/lib/download";
-import { formatScore, padNumber } from "@/lib/format";
+import { formatNumber, formatScore } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+
+import { useRatings } from "@/features/ratings/queries";
 
 import { exportDataset } from "../api";
 import { useCases, useDatasets, useDeleteCase } from "../queries";
-import { useRatings } from "@/features/ratings/queries";
-
 import { CaseInspector } from "./case-inspector";
 
 const VALID_SORTS = ["row_index", "question", "created_at", "updated_at"] as const;
@@ -49,18 +50,20 @@ const urlOptions = { history: "replace" as const };
 function HumanRatingCell({ caseId }: { caseId: number }) {
   const ratingsQuery = useRatings(caseId);
   if (ratingsQuery.isLoading) {
-    return <Skeleton className="ml-auto h-3 w-8" />;
+    return <Skeleton className="ml-auto h-3.5 w-9" />;
   }
   const latest = ratingsQuery.data?.[0];
   if (!latest || latest.score === null || latest.score === undefined) {
-    return <span className="text-muted">-</span>;
+    return <span className="text-[12.5px] text-muted">Not rated</span>;
   }
   return (
-    <span
-      className="gk-tabular font-mono text-[13px] text-ink"
-      title={latest.label ?? undefined}
-    >
-      {formatScore(latest.score)}
+    <span className="inline-flex flex-col items-end gap-0.5">
+      <span className="gk-tabular text-[13px] font-bold leading-[1.3] text-ink">
+        {formatScore(latest.score)}
+      </span>
+      {latest.label ? (
+        <span className="text-[11.5px] leading-[1.3] text-muted">{latest.label}</span>
+      ) : null}
     </span>
   );
 }
@@ -171,8 +174,14 @@ export function DataPage({ projectId }: { projectId: number }) {
     try {
       const text = await exportDataset(datasetId);
       const dataset = datasets.find((item) => item.id === datasetId);
-      downloadTextFile(text, dataset?.source_filename ?? `dataset-${datasetId}-cases.csv`);
-      toast({ title: "Export is ready.", description: "The browser downloaded the CSV file." });
+      downloadTextFile(
+        text,
+        dataset?.source_filename ?? `dataset-${datasetId}-cases.csv`,
+      );
+      toast({
+        title: "Export is ready.",
+        description: "The browser downloaded the CSV file.",
+      });
     } catch (error) {
       toast({
         title: "The export failed.",
@@ -221,7 +230,7 @@ export function DataPage({ projectId }: { projectId: number }) {
       align: "right",
       sortKey: "row_index",
       cell: (caseItem) => (
-        <span className="gk-tabular font-mono text-[12px] text-muted">
+        <span className="gk-tabular text-[12px] font-medium text-muted">
           {caseItem.row_index}
         </span>
       ),
@@ -229,10 +238,10 @@ export function DataPage({ projectId }: { projectId: number }) {
     },
     {
       id: "question",
-      header: "Question",
+      header: "Case",
       sortKey: "question",
       cell: (caseItem) => (
-        <p className="line-clamp-2 max-w-[420px] text-[14px] leading-[1.45] text-ink">
+        <p className="line-clamp-2 max-w-[440px] text-[13.5px] font-semibold leading-[1.4] text-ink">
           {caseItem.question}
         </p>
       ),
@@ -240,8 +249,9 @@ export function DataPage({ projectId }: { projectId: number }) {
     {
       id: "response",
       header: "Response",
+      mobile: false,
       cell: (caseItem) => (
-        <p className="line-clamp-2 max-w-[420px] text-[14px] leading-[1.45] text-ink-soft">
+        <p className="line-clamp-2 max-w-[420px] text-[13px] leading-[1.45] text-muted">
           {caseItem.ai_response}
         </p>
       ),
@@ -250,7 +260,7 @@ export function DataPage({ projectId }: { projectId: number }) {
       id: "dataset",
       header: "Dataset",
       cell: (caseItem) => (
-        <span className="whitespace-nowrap text-[13px] text-ink-soft">
+        <span className="inline-flex max-w-[170px] items-center truncate rounded-[8px] bg-plate px-2 py-1 text-[11.5px] font-medium leading-[1.35] text-ink-soft">
           {datasetName(caseItem.dataset_id)}
         </span>
       ),
@@ -266,7 +276,7 @@ export function DataPage({ projectId }: { projectId: number }) {
       header: "Actions",
       headerHidden: true,
       align: "right",
-      mobile: false,
+      mobile: true,
       cell: (caseItem) => (
         <div className="flex justify-end">
           <DropdownMenu
@@ -293,24 +303,13 @@ export function DataPage({ projectId }: { projectId: number }) {
 
   if (casesQuery.isError && isNotFound(casesQuery.error)) {
     return (
-      <div className="flex flex-col gap-8">
-        <div className="border-b border-hairline pb-6">
-          <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.14em] text-accent">
-            Not found
-          </p>
-          <h1 className="mt-2 text-[32px] font-bold leading-[1.05] tracking-[-0.02em] text-ink">
-            This project does not exist.
-          </h1>
-          <p className="mt-2 text-[15px] leading-[1.6] text-ink-soft">
-            Check the project ID or return to the project list.
-          </p>
-        </div>
-        <div>
-          <Link href="/projects" className={buttonClasses({ variant: "primary" })}>
-            Back to projects
-          </Link>
-        </div>
-      </div>
+      <MissingResource
+        kicker="Not found"
+        title="This project does not exist."
+        description="Check the project ID or return to the project list."
+        href="/projects"
+        linkLabel="Back to projects"
+      />
     );
   }
 
@@ -320,174 +319,139 @@ export function DataPage({ projectId }: { projectId: number }) {
 
   const hasFilters = Boolean(datasetId || qValue);
 
+  const actions = (
+    <>
+      <Button
+        variant="secondary"
+        pending={exporting}
+        disabled={!datasetId}
+        title={!datasetId ? "Select a dataset to export." : undefined}
+        onClick={() => void handleExport()}
+      >
+        <DownloadIcon size={15} />
+        Export CSV
+      </Button>
+      <Link
+        href={`/projects/${projectId}/data/import`}
+        className={buttonClasses({ variant: "primary" })}
+      >
+        <UploadIcon size={15} />
+        Import CSV
+      </Link>
+    </>
+  );
+
   return (
-    <div className="flex flex-col gap-8">
-      <TopbarAction>
-        <Button
-          variant="secondary"
-          size="small"
-          pending={exporting}
-          disabled={!datasetId}
-          onClick={() => void handleExport()}
-        >
-          Export CSV
-        </Button>
-        <Link
-          href={`/projects/${projectId}/data/import`}
-          className={buttonClasses({ variant: "primary", size: "small" })}
-        >
-          Import CSV
-        </Link>
-      </TopbarAction>
+    <div className="flex flex-col gap-5">
+      <TopbarAction>{actions}</TopbarAction>
       <PageHeader
-        kicker={`Project / ${padNumber(projectId, 2)} / Data`}
+        kicker={`Project ${String(projectId).padStart(2, "0")}`}
         title="Data"
-        description="Review imported questions and responses. Open a case to see the full text."
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              pending={exporting}
-              disabled={!datasetId}
-              title={!datasetId ? "Select a dataset to export." : undefined}
-              onClick={() => void handleExport()}
-            >
-              Export CSV
-            </Button>
-            <Link
-              href={`/projects/${projectId}/data/import`}
-              className={buttonClasses({ variant: "primary" })}
-            >
-              Import CSV
-            </Link>
-          </>
-        }
+        description="Review imported questions and responses. Open a case to read the full text and human ratings."
+        actions={actions}
       />
 
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="flex flex-col gap-1.5 sm:w-56">
-              <label
-                htmlFor="dataset-filter"
-                className="font-mono text-[10px] uppercase leading-[1.4] tracking-[0.12em] text-muted"
-              >
-                Dataset
-              </label>
-              <Select
-                id="dataset-filter"
-                value={datasetId ? String(datasetId) : ""}
-                disabled={datasetsQuery.isLoading}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  void setDatasetId(value ? Number(value) : null);
-                  void setPage(1);
-                }}
-              >
-                <option value="">All datasets</option>
-                {datasets.map((dataset) => (
-                  <option key={dataset.id} value={dataset.id}>
-                    {dataset.name} ({dataset.case_count})
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5 sm:w-[380px]">
-              <label
-                htmlFor="case-search"
-                className="font-mono text-[10px] uppercase leading-[1.4] tracking-[0.12em] text-muted"
-              >
-                Search
-              </label>
-              <div className="relative">
-                <SearchIcon
-                  size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-                />
-                <input
-                  id="case-search"
-                  type="search"
-                  value={searchText}
-                  onChange={(event) => setSearchText(event.target.value)}
-                  placeholder="Search cases"
-                  className="h-9 w-full rounded-lg border border-card-border bg-surface pl-9 pr-3 text-[14px] text-ink transition-colors duration-150 ease-ui placeholder:text-muted hover:border-card-border-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                />
-              </div>
-            </div>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div>
+            <label htmlFor="dataset-filter" className="sr-only">
+              Dataset
+            </label>
+            <Select
+              id="dataset-filter"
+              wrapperClassName="w-full sm:w-56"
+              value={datasetId ? String(datasetId) : ""}
+              disabled={datasetsQuery.isLoading}
+              onChange={(event) => {
+                const value = event.target.value;
+                void setDatasetId(value ? Number(value) : null);
+                void setPage(1);
+              }}
+            >
+              <option value="">All datasets</option>
+              {datasets.map((dataset) => (
+                <option key={dataset.id} value={dataset.id}>
+                  {dataset.name} ({dataset.case_count})
+                </option>
+              ))}
+            </Select>
           </div>
-          <div className="flex flex-wrap items-end gap-4">
-            <p className="gk-tabular pb-2 font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
-              {total} cases
-            </p>
-            <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-[10px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
-                Density
-              </span>
-              <DensityToggle density={density} onChange={setDensity} />
-            </div>
-          </div>
+          <SearchInput
+            id="case-search"
+            value={searchText}
+            onChange={setSearchText}
+            placeholder="Search questions and responses"
+            className="w-full sm:w-[320px]"
+          />
+          <p className="gk-tabular whitespace-nowrap px-1 text-[13px] text-muted">
+            {formatNumber(total)} {total === 1 ? "case" : "cases"}
+            {hasFilters ? " match" : ""}
+          </p>
         </div>
-
-        <DataTable
-          data={rows}
-          columns={columns}
-          rowId={(caseItem) => String(caseItem.id)}
-          caption="Cases in this project"
-          total={total}
-          page={safePage}
-          limit={safeLimit}
-          pages={pages}
-          onPageChange={(next) => void setPage(next)}
-          onLimitChange={(next) => {
-            void setLimit(next);
-            void setPage(1);
-          }}
-          sort={sortState}
-          onSortChange={changeSort}
-          loading={casesQuery.isLoading && !casesQuery.data}
-          error={
-            casesQuery.isError
-              ? {
-                  message: describeError(casesQuery.error),
-                  nextStep: errorNextStep(casesQuery.error),
-                }
-              : null
-          }
-          onRetry={() => void casesQuery.refetch()}
-          empty={
-            hasFilters ? (
-              <EmptyState
-                kicker="No results"
-                message="No case matches these filters."
-                action={
-                  <Button variant="secondary" onClick={clearFilters}>
-                    Clear filters
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState
-                kicker="No cases yet"
-                message="Import a CSV file to add questions and responses."
-                action={
-                  <Link
-                    href={`/projects/${projectId}/data/import`}
-                    className={buttonClasses({ variant: "primary" })}
-                  >
-                    Import CSV
-                  </Link>
-                }
-              />
-            )
-          }
-          density={density}
-          itemLabel="CASES"
-          mobilePrimaryColumnId="question"
-          onRowClick={(caseItem) => void setOpenCaseId(caseItem.id)}
-          selectedIds={selectedIds}
-          onSelectedIdsChange={(ids) => setSelection({ key: selectionKey, ids })}
-        />
+        <div className="flex items-center gap-2">
+          <DensityToggle density={density} onChange={setDensity} />
+        </div>
       </div>
+
+      <DataTable
+        data={rows}
+        columns={columns}
+        rowId={(caseItem) => String(caseItem.id)}
+        caption="Cases in this project"
+        total={total}
+        page={safePage}
+        limit={safeLimit}
+        pages={pages}
+        onPageChange={(next) => void setPage(next)}
+        onLimitChange={(next) => {
+          void setLimit(next);
+          void setPage(1);
+        }}
+        sort={sortState}
+        onSortChange={changeSort}
+        loading={casesQuery.isLoading && !casesQuery.data}
+        error={
+          casesQuery.isError
+            ? {
+                message: describeError(casesQuery.error),
+                nextStep: errorNextStep(casesQuery.error),
+              }
+            : null
+        }
+        onRetry={() => void casesQuery.refetch()}
+        empty={
+          hasFilters ? (
+            <EmptyState
+              kicker="No results"
+              message="No case matches these filters."
+              action={
+                <Button variant="secondary" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              kicker="No cases yet"
+              message="Import a CSV file to add questions and responses."
+              action={
+                <Link
+                  href={`/projects/${projectId}/data/import`}
+                  className={buttonClasses({ variant: "primary" })}
+                >
+                  Import CSV
+                </Link>
+              }
+            />
+          )
+        }
+        density={density}
+        itemLabel="cases"
+        mobilePrimaryColumnId="question"
+        onRowClick={(caseItem) => void setOpenCaseId(caseItem.id)}
+        selectedIds={selectedIds}
+        onSelectedIdsChange={(ids) => setSelection({ key: selectionKey, ids })}
+      />
 
       <CaseInspector
         open={openCaseId !== null}

@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  parseAsInteger,
-  parseAsString,
-  useQueryState,
-} from "nuqs";
+import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { useEffect, useMemo, useState } from "react";
 
-import { PageHeader, PageLoading } from "@/components/app/page-header";
+import {
+  MissingResource,
+  PageHeader,
+  PageLoading,
+} from "@/components/app/page-header";
 import { TopbarAction } from "@/components/app/topbar-action";
-import { JudgmentStatusBadge, RunStatusBadge } from "@/components/ui/badge";
+import { RunStatusBadge } from "@/components/ui/badge";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -20,32 +20,38 @@ import { Select } from "@/components/ui/form-controls";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CircleCheckIcon,
+  DownloadIcon,
   ResumeIcon,
-  SearchIcon,
   StopIcon,
   TrashIcon,
 } from "@/components/ui/icons";
-import { RunProgress } from "@/components/ui/progress-bar";
+import { RouteStrip, type RouteStop } from "@/components/ui/route-strip";
+import { SearchInput } from "@/components/ui/search-input";
 import { DataTable, type DataTableColumn, type SortState } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import {
   describeError,
   errorNextStep,
   isNotFound,
-  type JudgeRunDetail,
   type Judgment,
   type JudgmentListParams,
 } from "@/lib/api/client";
 import { downloadTextFile } from "@/lib/download";
 import {
+  cx,
   formatDateTime,
+  formatNumber,
   formatScore,
   formatTime,
   isActiveRunStatus,
   padNumber,
+  providerLabel,
 } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useEvaluators } from "@/features/evaluators/queries";
+import { CaseInspector } from "@/features/datasets/components/case-inspector";
 
 import { exportRun } from "../api";
 import {
@@ -55,7 +61,6 @@ import {
   useResumeRun,
   useRun,
 } from "../queries";
-import { CaseInspector } from "@/features/datasets/components/case-inspector";
 
 const VALID_SORTS = ["row_index", "score", "created_at"] as const;
 const VALID_STATUSES = ["pending", "completed", "failed", "skipped"] as const;
@@ -80,13 +85,85 @@ function judgmentCase(judgment: Judgment) {
   );
 }
 
-function MetricCell({ value, label }: { value: string; label: string }) {
+function labelTone(score: number): string {
+  if (score >= 0.75) {
+    return "text-success";
+  }
+  if (score >= 0.5) {
+    return "text-gold-ink";
+  }
+  return "text-danger";
+}
+
+function JudgeScoreCell({ judgment }: { judgment: Judgment }) {
+  if (judgment.status === "completed" && judgment.score !== null && judgment.score !== undefined) {
+    const numeric = Math.min(1, Math.max(0, judgment.score));
+    return (
+      <span className="inline-flex flex-col gap-1.5">
+        <span className="inline-flex items-center gap-2.5">
+          <span className="gk-tabular text-[13.5px] font-bold leading-none text-ink">
+            {formatScore(judgment.score)}
+          </span>
+          <span
+            aria-hidden="true"
+            className="block h-1.5 w-12 overflow-hidden rounded-[4px] bg-[#e8dfd2]"
+          >
+            <span
+              className="block h-full rounded-[4px] bg-accent"
+              style={{ width: `${numeric * 100}%` }}
+            />
+          </span>
+        </span>
+        {judgment.label ? (
+          <span
+            className={cx(
+              "text-[12px] font-semibold leading-[1.3]",
+              labelTone(numeric),
+            )}
+          >
+            {judgment.label}
+          </span>
+        ) : null}
+      </span>
+    );
+  }
+  if (judgment.status === "failed") {
+    return (
+      <span className="inline-flex flex-col gap-0.5">
+        <span className="text-[12.5px] font-semibold leading-[1.35] text-danger">
+          No score
+        </span>
+        <span className="text-[12px] leading-[1.3] text-muted">Judge failed</span>
+      </span>
+    );
+  }
   return (
-    <div className="bg-surface p-5">
-      <p className="gk-tabular font-mono text-[28px] font-medium leading-none tracking-[-0.02em] text-ink md:text-[32px]">
+    <span className="text-[12.5px] font-medium capitalize text-muted">
+      {judgment.status}
+    </span>
+  );
+}
+
+function Stat({
+  value,
+  label,
+  main = false,
+}: {
+  value: string;
+  label: string;
+  main?: boolean;
+}) {
+  return (
+    <div className="min-w-0">
+      <p
+        className={cx(
+          "gk-tabular font-bold leading-[1.15] tracking-[-0.02em] text-ink",
+          main ? "text-[27px] sm:text-[29px]" : "text-[21px] sm:text-[22px]",
+        )}
+      >
         {value}
       </p>
-      <p className="mt-2 font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
+      <p className="mt-1.5 text-[12px] font-medium leading-[1.3] text-muted">
         {label}
       </p>
     </div>
@@ -181,7 +258,8 @@ export function RunDetailPage({
   const evaluator = evaluatorsQuery.data?.find(
     (item) => item.id === run?.evaluator_id,
   );
-  const evaluatorName = evaluator?.name ?? `Evaluator ${padNumber(run?.evaluator_id ?? 0, 2)}`;
+  const evaluatorName =
+    evaluator?.name ?? `Evaluator ${padNumber(run?.evaluator_id ?? 0, 2)}`;
 
   const items = useMemo(() => judgmentsQuery.data?.items ?? [], [judgmentsQuery.data]);
   const total = judgmentsQuery.data?.total ?? 0;
@@ -211,7 +289,10 @@ export function RunDetailPage({
     try {
       const text = await exportRun(runId);
       downloadTextFile(text, `run-${runId}-judgments.csv`);
-      toast({ title: "Export is ready.", description: "The browser downloaded the CSV file." });
+      toast({
+        title: "Export is ready.",
+        description: "The browser downloaded the CSV file.",
+      });
     } catch (error) {
       toast({
         title: "The export failed.",
@@ -278,74 +359,54 @@ export function RunDetailPage({
       header: "#",
       align: "right",
       sortKey: "row_index",
+      mobile: false,
+      className: "w-16",
       cell: (judgment) => (
-        <span className="gk-tabular font-mono text-[12px] text-muted">
-          {judgmentCase(judgment).row_index}
+        <span className="gk-tabular text-[12px] font-medium text-muted">
+          {padNumber(judgmentCase(judgment).row_index, 3)}
         </span>
       ),
-      className: "w-16",
     },
     {
       id: "question",
-      header: "Question",
-      cell: (judgment) => (
-        <p className="line-clamp-2 max-w-[240px] text-[14px] leading-[1.45] text-ink">
-          {judgmentCase(judgment).question}
-        </p>
-      ),
-    },
-    {
-      id: "response",
-      header: "Response",
-      cell: (judgment) => (
-        <p className="line-clamp-2 max-w-[240px] text-[14px] leading-[1.45] text-ink-soft">
-          {judgmentCase(judgment).ai_response}
-        </p>
-      ),
-    },
-    {
-      id: "status",
-      header: "Status",
-      cell: (judgment) => <JudgmentStatusBadge status={judgment.status} />,
+      header: "Case",
+      cell: (judgment) => {
+        const item = judgmentCase(judgment);
+        return (
+          <div className="min-w-0 max-w-[440px]">
+            <p className="line-clamp-1 text-[13.5px] font-semibold leading-[1.4] text-ink">
+              {item.question}
+            </p>
+            <p className="mt-0.5 line-clamp-1 text-[12.5px] leading-[1.45] text-muted">
+              {item.ai_response || "No response text is stored for this case."}
+            </p>
+          </div>
+        );
+      },
     },
     {
       id: "score",
-      header: "Score",
-      align: "right",
+      header: "Score and rubric",
       sortKey: "score",
-      cell: (judgment) => (
-        <span className="gk-tabular font-mono text-[13px] text-ink">
-          {formatScore(judgment.score)}
-        </span>
-      ),
-    },
-    {
-      id: "label",
-      header: "Label",
-      cell: (judgment) => (
-        <span className="whitespace-nowrap text-[13px] leading-[1.45] text-ink-soft">
-          {judgment.label ?? "-"}
-        </span>
-      ),
+      cell: (judgment) => <JudgeScoreCell judgment={judgment} />,
     },
     {
       id: "human",
-      header: "Human rating",
-      align: "right",
+      header: "Human",
       cell: (judgment) =>
         judgment.human_score !== null && judgment.human_score !== undefined ? (
-          <span className="flex flex-col items-end gap-0.5">
-            <span className="gk-tabular font-mono text-[13px] text-ink">
+          <span className="inline-flex flex-col gap-0.5">
+            <span className="gk-tabular text-[13px] font-bold leading-[1.3] text-ink">
               {formatScore(judgment.human_score)}
             </span>
             {judgment.human_label ? (
-              <span className="text-[11px] leading-[1.3] text-muted">
+              <span className="text-[11.5px] leading-[1.3] text-muted">
                 {judgment.human_label}
               </span>
             ) : null}
           </span>
         ) : (
-          <span className="text-muted">-</span>
+          <span className="text-[12.5px] text-muted">Not rated</span>
         ),
     },
   ];
@@ -356,33 +417,19 @@ export function RunDetailPage({
 
   if (runQuery.isError && isNotFound(runQuery.error)) {
     return (
-      <div className="flex flex-col gap-8">
-        <div className="border-b border-hairline pb-6">
-          <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.14em] text-accent">
-            Not found
-          </p>
-          <h1 className="mt-2 text-[32px] font-bold leading-[1.05] tracking-[-0.02em] text-ink">
-            This run does not exist.
-          </h1>
-          <p className="mt-2 text-[15px] leading-[1.6] text-ink-soft">
-            Check the run ID or return to the run list.
-          </p>
-        </div>
-        <div>
-          <Link
-            href={`/projects/${projectId}/runs`}
-            className={buttonClasses({ variant: "primary" })}
-          >
-            Back to runs
-          </Link>
-        </div>
-      </div>
+      <MissingResource
+        kicker="Not found"
+        title="This run does not exist."
+        description="Check the run ID or return to the run list."
+        href={`/projects/${projectId}/runs`}
+        linkLabel="Back to runs"
+      />
     );
   }
 
   if (runQuery.isError || !run) {
     return (
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         <PageHeader kicker="Run" title="Run" />
         <ErrorState
           message={describeError(runQuery.error)}
@@ -395,27 +442,56 @@ export function RunDetailPage({
 
   const stats = run.stats;
   const humanRated = stats.human_rated_items ?? 0;
-  const activeRun = active;
-  const integratedRun: JudgeRunDetail = run;
+  const scored = stats.completed_items + stats.failed_items;
   const hasFilters = Boolean(safeStatus || qValue);
   const updatedLabel =
     active && runQuery.dataUpdatedAt
       ? `Updated ${formatTime(new Date(runQuery.dataUpdatedAt).toISOString())}`
       : null;
 
+  const parsedCount = stats.total_items;
+  const allDone = parsedCount > 0 && scored >= parsedCount;
+  const started = Boolean(run.started_at) || scored > 0;
+
+  const stops: RouteStop[] = [
+    {
+      label: "Queued",
+      detail: `${formatNumber(stats.total_items)} responses`,
+      state: started ? "done" : "current",
+    },
+    {
+      label: "Judged",
+      detail: `${formatNumber(scored)} scored`,
+      state: allDone ? "done" : started ? "current" : "todo",
+    },
+    {
+      label: "Reviewed",
+      detail:
+        humanRated > 0
+          ? `${formatNumber(humanRated)} human rated`
+          : "Awaiting your ratings",
+      state: allDone ? "current" : "todo",
+    },
+  ];
+
   const headerActions = (
     <>
-      <Button variant="secondary" pending={exporting} onClick={() => void handleExport()}>
+      <Button
+        variant="secondary"
+        pending={exporting}
+        onClick={() => void handleExport()}
+      >
+        <DownloadIcon size={15} />
         Export CSV
       </Button>
-      {activeRun ? (
+      {active ? (
         <Button
           variant="secondary"
           pending={cancelMutation.isPending}
           onClick={handleCancelRun}
         >
           <StopIcon size={13} />
-          Cancel
+          Cancel run
         </Button>
       ) : null}
       {run.status === "interrupted" ? (
@@ -424,13 +500,13 @@ export function RunDetailPage({
           pending={resumeMutation.isPending}
           onClick={handleResumeRun}
         >
-          <ResumeIcon size={13} />
-          Resume
+          <ResumeIcon size={14} />
+          Resume run
         </Button>
       ) : null}
-      {!activeRun ? (
+      {!active ? (
         <Button variant="danger" onClick={() => setDeleteOpen(true)}>
-          <TrashIcon size={13} />
+          <TrashIcon size={14} />
           Delete
         </Button>
       ) : null}
@@ -438,164 +514,140 @@ export function RunDetailPage({
   );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <TopbarAction>{headerActions}</TopbarAction>
-      <PageHeader
-        kicker={`Project / ${padNumber(projectId, 2)} / Run ${runId}`}
-        title={`${evaluatorName} / ${integratedRun.judge_model}`}
-        actions={headerActions}
-      />
-
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <RunStatusBadge status={run.status} />
-          <span className="gk-tabular font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-            Run {run.id}
-          </span>
-          <span className="gk-tabular font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-            Created {formatDateTime(run.created_at)}
-          </span>
-          {run.started_at ? (
-            <span className="gk-tabular font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-              Started {formatDateTime(run.started_at)}
+      <div>
+        <PageHeader
+          kicker={`Run ${run.id}`}
+          title={evaluatorName}
+          actions={headerActions}
+        />
+        <div className="-mt-2 flex flex-col gap-2.5 md:-mt-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] leading-[1.4] text-muted">
+            <RunStatusBadge status={run.status} />
+            <span className="font-mono text-[12px] text-ink-soft">
+              {providerLabel(run.judge_provider)} / {run.judge_model}
             </span>
-          ) : null}
-          {run.finished_at ? (
-            <span className="gk-tabular font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-              Finished {formatDateTime(run.finished_at)}
+            <span className="hidden text-card-border-hover sm:inline" aria-hidden="true">
+              •
             </span>
+            <span>Created {formatDateTime(run.created_at)}</span>
+            {run.started_at ? (
+              <span>Started {formatDateTime(run.started_at)}</span>
+            ) : null}
+            {run.finished_at ? (
+              <span>Finished {formatDateTime(run.finished_at)}</span>
+            ) : null}
+            <span>Temperature {run.temperature}</span>
+          </div>
+          {run.error ? (
+            <p
+              role="alert"
+              className="rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-[13px] leading-[1.5] text-danger"
+            >
+              {run.error}
+            </p>
           ) : null}
-          <span className="gk-tabular font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-            Temp {run.temperature}
-          </span>
         </div>
-        {run.error ? (
-          <p className="text-[13px] leading-[1.5] text-danger">{run.error}</p>
-        ) : null}
       </div>
 
-      {activeRun ? (
-        <div className="border border-hairline p-4">
-          <p className="mb-3 font-mono text-[10px] uppercase leading-[1.4] tracking-[0.14em] text-muted">
-            Progress
-          </p>
-          <RunProgress
-            completed={stats.completed_items}
-            failed={stats.failed_items}
-            total={stats.total_items}
-          />
+      <section className="gk-panel grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-center">
+        <div className="min-w-0">
+          <RouteStrip stops={stops} />
         </div>
-      ) : null}
+        <div
+          className={cx(
+            "grid gap-4 border-t border-hairline pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0",
+            humanRated > 0
+              ? "grid-cols-2 sm:grid-cols-5"
+              : "grid-cols-2 sm:grid-cols-4",
+          )}
+        >
+          <Stat value={formatScore(stats.mean_score)} label="Mean score" main />
+          <Stat value={formatNumber(stats.completed_items)} label="Completed" />
+          <Stat value={formatNumber(stats.failed_items)} label="Failed" />
+          <Stat value={formatNumber(humanRated)} label="Human rated" />
+          {humanRated > 0 ? (
+            <Stat
+              value={formatScore(stats.human_mean_abs_diff)}
+              label="Human mean gap"
+            />
+          ) : null}
+        </div>
+      </section>
 
-      <div className="grid grid-cols-2 gap-px border border-hairline bg-hairline md:grid-cols-4 lg:grid-cols-5">
-        <MetricCell value={formatScore(stats.mean_score)} label="Mean score" />
-        <MetricCell value={String(stats.completed_items)} label="Completed" />
-        <MetricCell value={String(stats.failed_items)} label="Failed" />
-        <MetricCell value={String(humanRated)} label="Human rated" />
-        {humanRated > 0 ? (
-          <MetricCell value={formatScore(stats.human_mean_abs_diff)} label="Human mean gap" />
-        ) : null}
-      </div>
-
-      <section className="flex flex-col gap-4">
+      <section className="flex flex-col gap-3.5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="flex flex-col gap-1.5 sm:w-44">
-              <label
-                htmlFor="judgment-status"
-                className="font-mono text-[10px] uppercase leading-[1.4] tracking-[0.12em] text-muted"
-              >
-                Status
+          <Tabs
+            ariaLabel="Judgment status"
+            tabs={[
+              { id: "", label: `All ${formatNumber(stats.total_items)}` },
+              { id: "completed", label: `Completed ${formatNumber(stats.completed_items)}` },
+              { id: "failed", label: `Failed ${formatNumber(stats.failed_items)}` },
+              { id: "pending", label: `Pending ${formatNumber(stats.pending_items)}` },
+            ]}
+            value={safeStatus}
+            onChange={(next) => {
+              void setStatusFilter(next || null);
+              void setPage(1);
+            }}
+            controlsPanels={false}
+            className="self-start border-b-0"
+          />
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <SearchInput
+              id="judgment-search"
+              value={searchText}
+              onChange={setSearchText}
+              placeholder="Search questions and responses"
+              className="w-full sm:w-[280px]"
+            />
+            <div className="flex items-center gap-2">
+              <label htmlFor="judgment-sort" className="sr-only">
+                Sort judgments
               </label>
               <Select
-                id="judgment-status"
-                value={safeStatus}
+                id="judgment-sort"
+                wrapperClassName="w-[136px]"
+                value={safeSort}
                 onChange={(event) => {
-                  void setStatusFilter(event.target.value || null);
+                  void setSortValue(event.target.value);
                   void setPage(1);
                 }}
               >
-                <option value="">All statuses</option>
-                <option value="pending">Pending</option>
-                <option value="completed">Completed</option>
-                <option value="failed">Failed</option>
-                <option value="skipped">Skipped</option>
+                {VALID_SORTS.map((value) => (
+                  <option key={value} value={value}>
+                    Sort: {SORT_LABELS[value]}
+                  </option>
+                ))}
               </Select>
-            </div>
-            <div className="flex flex-col gap-1.5 sm:w-72">
-              <label
-                htmlFor="judgment-search"
-                className="font-mono text-[10px] uppercase leading-[1.4] tracking-[0.12em] text-muted"
+              <Button
+                variant="secondary"
+                size="icon"
+                aria-label={safeOrder === "asc" ? "Sort descending" : "Sort ascending"}
+                title={safeOrder === "asc" ? "Ascending" : "Descending"}
+                onClick={() => {
+                  void setOrder(safeOrder === "asc" ? "desc" : "asc");
+                  void setPage(1);
+                }}
               >
-                Search
-              </label>
-              <div className="relative">
-                <SearchIcon
-                  size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-                />
-                <input
-                  id="judgment-search"
-                  type="search"
-                  value={searchText}
-                  onChange={(event) => setSearchText(event.target.value)}
-                  placeholder="Search judgments"
-                  className="h-9 w-full rounded-lg border border-card-border bg-surface pl-9 pr-3 text-[13px] text-ink transition-colors duration-150 ease-ui placeholder:text-muted hover:border-card-border-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                />
-              </div>
+                {safeOrder === "asc" ? (
+                  <ArrowUpIcon size={15} />
+                ) : (
+                  <ArrowDownIcon size={15} />
+                )}
+              </Button>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-end gap-3">
-            <p className="gk-tabular pb-2 font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
-              {total} judgments
-            </p>
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="judgment-sort"
-                className="font-mono text-[10px] uppercase leading-[1.4] tracking-[0.12em] text-muted"
-              >
-                Sort
-              </label>
-              <div className="flex items-center gap-2">
-                <Select
-                  id="judgment-sort"
-                  wrapperClassName="w-32"
-                  value={safeSort}
-                  onChange={(event) => {
-                    void setSortValue(event.target.value);
-                    void setPage(1);
-                  }}
-                >
-                  {VALID_SORTS.map((value) => (
-                    <option key={value} value={value}>
-                      {SORT_LABELS[value]}
-                    </option>
-                  ))}
-                </Select>
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  aria-label={safeOrder === "asc" ? "Sort descending" : "Sort ascending"}
-                  onClick={() => {
-                    void setOrder(safeOrder === "asc" ? "desc" : "asc");
-                    void setPage(1);
-                  }}
-                >
-                  {safeOrder === "asc" ? <ArrowUpIcon size={14} /> : <ArrowDownIcon size={14} />}
-                </Button>
-              </div>
-            </div>
-            {updatedLabel ? (
-              <p
-                aria-live="polite"
-                className="gk-tabular pb-2 font-mono text-[10px] uppercase tracking-[0.1em] text-muted"
-              >
-                {updatedLabel}
-              </p>
-            ) : null}
           </div>
         </div>
+        {updatedLabel ? (
+          <p
+            aria-live="polite"
+            className="gk-tabular -mt-1 text-[12px] font-medium text-muted"
+          >
+            Live counts. {updatedLabel}.
+          </p>
+        ) : null}
 
         <DataTable
           data={items}
@@ -646,17 +698,40 @@ export function RunDetailPage({
             ) : (
               <EmptyState
                 kicker="No judgments yet"
-                message="The run has no judgments. Start a new run when the data is ready."
+                message={
+                  active
+                    ? "Judgments appear here as the worker scores each case. This list refreshes on its own."
+                    : "This run has no judgments. Start a new run when the data is ready."
+                }
+                action={
+                  active ? undefined : (
+                    <Link
+                      href={`/projects/${projectId}/runs`}
+                      className={buttonClasses({ variant: "secondary" })}
+                    >
+                      Back to runs
+                    </Link>
+                  )
+                }
               />
             )
           }
-          itemLabel="JUDGMENTS"
+          itemLabel="judgments"
           mobilePrimaryColumnId="question"
           onRowClick={(judgment) => {
             setSelectedJudgmentId(judgment.id);
             void setOpenCaseId(judgmentCase(judgment).case_id);
           }}
         />
+
+        <p className="flex items-start gap-2.5 px-1 text-[12.5px] leading-[1.5] text-muted">
+          <CircleCheckIcon size={16} className="mt-0.5 shrink-0 text-gold-ink" />
+          <span>
+            <span className="font-semibold text-ink-soft">Review mode.</span>{" "}
+            Select a case to read the full response and judge explanation, then
+            record your own rating.
+          </span>
+        </p>
       </section>
 
       <CaseInspector
@@ -674,7 +749,7 @@ export function RunDetailPage({
         title="Delete run"
         description={`Delete run ${run.id}? This removes its judgments and scores.`}
       >
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button
             variant="danger"
             pending={deleteMutation.isPending}

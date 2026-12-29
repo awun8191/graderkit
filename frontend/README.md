@@ -22,32 +22,15 @@ The browser calls `/api/v1/*` on this origin. The route handler
 `src/app/api/v1/[...path]/route.ts` forwards those calls to `GRADERKIT_API_URL`
 (default `http://localhost:8000`).
 
-## Development mocks
+## Data source
 
-The app ships with one development mock layer in `src/lib/mocks/`. It returns
-realistic fixtures for every endpoint in `docs/openapi.yaml`, including
-mutations, so the full UI works before the backend routes exist.
+The browser talks only to the real API. The typed client calls `/api/v1/*` on
+this origin and the route handler forwards each request to `GRADERKIT_API_URL`.
+There is no mock switch, fixture file or demo workspace in the app. A screen
+whose endpoint is missing or failing shows its error state with a next step.
 
-The switch is `NEXT_PUBLIC_USE_MOCKS`, and it is off by default:
-
-```bash
-NEXT_PUBLIC_USE_MOCKS=1 npm run dev
-# or a production build that uses the mocks
-NEXT_PUBLIC_USE_MOCKS=1 npm run build && npm run start
-```
-
-The value is read at build time, so rebuild after you change it. Only `1`
-turns mocks on; unset, `0` and any other value keep them off. When the switch
-is off, the mock handler and fixtures are left out of the build and the typed
-client calls the real `/api/v1` proxy. Each build runs
-`scripts/check-mock-isolation.mjs` to verify that no mock fixture strings are
-in the default `.next` output. Run it alone with
-`npm run check:mock-isolation`. The mock state starts with a demo
-workspace: an unlocked vault, three keys, three projects, datasets, evaluators,
-runs and human ratings. The passphrase for the demo vault is
-`graderkit-demo`. Mock state lives in memory and resets when the page reloads.
-The mock model catalog uses synthetic `demo-*` placeholders, not a snapshot of
-a provider catalog.
+Start the API first (see the root README or `../backend/README.md`), then run
+the web app with `GRADERKIT_API_URL` pointing at it.
 
 ## Tests
 
@@ -72,7 +55,7 @@ GRADERKIT_DATA_DIR=/tmp/gk-ui-test \
 GRADERKIT_PROVIDER_BASE_URL_OVERRIDES='{"openai":"http://127.0.0.1:9099/v1"}' \
 uv run uvicorn graderkit.main:app --host 127.0.0.1 --port 8010
 
-# Terminal 3: web app without mocks
+# Terminal 3: web app pointed at the API
 cd frontend
 GRADERKIT_API_URL=http://127.0.0.1:8010 npm run dev
 ```
@@ -103,7 +86,7 @@ src/
   components/ui/          design system primitives
   features/               one folder for each domain: vault, providers,
                           projects, data, evaluators, runs, ratings
-  lib/                    API client, query keys, formatters, mocks
+  lib/                    API client, query keys, formatters
 ```
 
 ## Rules
@@ -114,5 +97,5 @@ src/
   goes in React Hook Form and Zod.
 - All server calls use the typed client from `schema.d.ts`.
 - Every table needs loading, empty and error states.
-- All UI copy uses ASD-STE100 and sentence case, except the uppercase mono
-  labels.
+- All UI copy is plain sentence case. Do not use uppercase micro labels or a
+  monospace costume; code, IDs, keys and raw model output use monospace.

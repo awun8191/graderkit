@@ -59,12 +59,12 @@ function StrengthBar({ value }: { value: string }) {
         {[1, 2, 3].map((step) => (
           <span
             key={step}
-            className={`h-1 flex-1 ${step <= filled ? "bg-accent" : "bg-hairline"}`}
+            className={`h-1.5 flex-1 rounded-[3px] ${step <= filled ? "bg-accent" : "bg-hairline"}`}
           />
         ))}
       </div>
-      <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
-        Strength / {strength.label}
+      <p className="text-[12px] font-medium leading-[1.4] text-muted">
+        Passphrase strength: {strength.label}
       </p>
     </div>
   );
@@ -134,7 +134,7 @@ function SetupVaultForm({ onClose }: { onClose: () => void }) {
         />
       </Field>
       {serverError ? (
-        <p role="alert" className="border border-danger bg-danger-soft px-3 py-2 text-[12px] leading-[1.5] text-danger">
+        <p role="alert" className="rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-[12.5px] font-medium leading-[1.5] text-danger">
           {serverError}
         </p>
       ) : null}
@@ -192,7 +192,7 @@ function UnlockVaultForm({ onClose }: { onClose: () => void }) {
         />
       </Field>
       {serverError ? (
-        <p role="alert" className="border border-danger bg-danger-soft px-3 py-2 text-[12px] leading-[1.5] text-danger">
+        <p role="alert" className="rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-[12.5px] font-medium leading-[1.5] text-danger">
           {serverError}
         </p>
       ) : null}

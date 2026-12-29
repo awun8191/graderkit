@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { cx } from "@/lib/format";
@@ -42,20 +48,31 @@ export function DropdownMenu({
     left: 0,
   });
 
-  function show() {
+  const computePosition = useCallback(() => {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect) {
-      return;
+      return null;
     }
-    const width = 176;
+    const width = 184;
     const rawLeft = align === "end" ? rect.right - width : rect.left;
     const left = Math.min(window.innerWidth - width - 8, Math.max(8, rawLeft));
-    const estimatedHeight = Math.min(items.length, 6) * 32 + 12;
-    const top =
-      placement === "top"
-        ? Math.max(8, rect.top - estimatedHeight - 4)
-        : rect.bottom + 4;
-    setPosition({ top, left });
+    const estimatedHeight = Math.min(items.length, 6) * 36 + 16;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUpward =
+      placement === "top" ||
+      (spaceBelow < estimatedHeight + 12 && rect.top > estimatedHeight + 12);
+    const top = openUpward
+      ? Math.max(8, rect.top - estimatedHeight - 6)
+      : Math.min(window.innerHeight - estimatedHeight - 8, rect.bottom + 6);
+    return { top, left };
+  }, [align, items.length, placement]);
+
+  function show() {
+    const next = computePosition();
+    if (!next) {
+      return;
+    }
+    setPosition(next);
     setOpen(true);
   }
 
@@ -84,7 +101,10 @@ export function DropdownMenu({
       }
     }
     function onViewportChange() {
-      hide();
+      const next = computePosition();
+      if (next) {
+        setPosition(next);
+      }
     }
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -96,14 +116,14 @@ export function DropdownMenu({
       window.removeEventListener("resize", onViewportChange);
       window.removeEventListener("scroll", onViewportChange, true);
     };
-  }, [open]);
+  }, [open, computePosition]);
 
   useEffect(() => {
     if (open) {
       const first = menuRef.current?.querySelector<HTMLButtonElement>(
         '[role="menuitem"]:not([disabled])',
       );
-      first?.focus();
+      first?.focus({ preventScroll: true });
     }
   }, [open]);
 
@@ -131,7 +151,7 @@ export function DropdownMenu({
               role="menu"
               aria-label={label}
               style={{ top: position.top, left: position.left }}
-              className="fixed z-[80] w-44 rounded-lg border border-card-border bg-surface p-1"
+              className="fixed z-[80] w-46 rounded-[14px] border border-hairline bg-surface p-1.5 shadow-[var(--shadow-pop)]"
             >
               {items.map((item, index) => (
                 <button
@@ -144,7 +164,7 @@ export function DropdownMenu({
                     item.onSelect();
                   }}
                   className={cx(
-                    "flex h-8 w-full items-center rounded-lg px-2 text-left text-[13px] leading-none transition-colors duration-150 ease-ui hover:bg-row-hover disabled:pointer-events-none disabled:text-muted",
+                    "flex h-9 w-full items-center rounded-[9px] px-2.5 text-left text-[13.5px] font-medium leading-none transition-colors duration-150 ease-ui hover:bg-row-hover disabled:pointer-events-none disabled:text-muted",
                     item.danger ? "text-danger" : "text-ink",
                   )}
                 >

@@ -640,7 +640,8 @@ record small contract points for the next milestones.
   carried from the data table comes in milestone 6.
 - A missing project or run ID shows an in-page not-found panel. The route
   shell still answers HTTP 200.
-- The development mock layer (`NEXT_PUBLIC_USE_MOCKS=1`) covers every
-  endpoint for visual review. Decide later if tests keep it.
+- The development mock layer was removed during the Waybill redesign. The
+  app reads only the real API; endpoints that are not built yet show an error
+  state with a next step.
 - Backend milestone 2 leaves `DELETE /keys/{key_id}` without a 409 check.
   The reference tables (`project`, `judge_run`) arrive in later milestones.

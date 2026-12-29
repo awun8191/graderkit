@@ -1,13 +1,17 @@
 "use client";
 
-import type { InputHTMLAttributes, TextareaHTMLAttributes, SelectHTMLAttributes } from "react";
+import type {
+  InputHTMLAttributes,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 
 import { cx } from "@/lib/format";
 
 import { ChevronDownIcon } from "./icons";
 
 const controlBase =
-  "w-full rounded-lg border bg-surface text-[14px] text-ink transition-colors duration-150 ease-ui placeholder:text-muted hover:border-card-border-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-hairline disabled:bg-surface disabled:text-muted";
+  "w-full rounded-[12px] border bg-surface text-[14px] text-ink transition-[border-color,box-shadow] duration-150 ease-ui placeholder:text-muted hover:border-card-border-hover disabled:cursor-not-allowed disabled:border-hairline disabled:bg-plate disabled:text-muted aria-[invalid=true]:border-danger";
 
 export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   invalid?: boolean;
@@ -25,8 +29,8 @@ export function Input({
       aria-invalid={invalid || undefined}
       className={cx(
         controlBase,
-        inputSize === "small" ? "h-8 px-3 text-[13px]" : "h-9 px-3 text-[14px]",
-        invalid ? "border-danger" : "border-card-border",
+        inputSize === "small" ? "h-9 px-3 text-[13.5px]" : "h-10 px-3.5",
+        invalid ? "border-danger" : "border-line-strong",
         className,
       )}
       {...props}
@@ -52,9 +56,9 @@ export function Textarea({
       aria-invalid={invalid || undefined}
       className={cx(
         controlBase,
-        "min-h-10 px-3 py-2 leading-[1.5]",
-        mono ? "font-mono text-[13px]" : "text-[14px]",
-        invalid ? "border-danger" : "border-card-border",
+        "min-h-10 px-3.5 py-2.5 leading-[1.55]",
+        mono ? "bg-plate font-mono text-[12.5px] leading-[1.6]" : "text-[14px]",
+        invalid ? "border-danger" : "border-line-strong",
         className,
       )}
       {...props}
@@ -82,9 +86,9 @@ export function Select({
         aria-invalid={invalid || undefined}
         className={cx(
           controlBase,
-          "appearance-none pr-8",
-          selectSize === "small" ? "h-8 pl-2 text-[12px]" : "h-9 pl-3 text-[14px]",
-          invalid ? "border-danger" : "border-card-border",
+          "cursor-pointer appearance-none pr-9",
+          selectSize === "small" ? "h-9 pl-3 text-[13px]" : "h-10 pl-3.5 text-[14px]",
+          invalid ? "border-danger" : "border-line-strong",
           className,
         )}
         {...props}
@@ -92,8 +96,8 @@ export function Select({
         {children}
       </select>
       <ChevronDownIcon
-        size={14}
-        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted"
+        size={15}
+        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
       />
     </div>
   );
@@ -120,18 +124,27 @@ export function Field({
 }: FieldProps) {
   return (
     <div className={cx("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-[13px] font-medium leading-[1.3] text-ink">
+      <label
+        htmlFor={id}
+        className="text-[13px] font-semibold leading-[1.35] text-ink"
+      >
         {label}
-        {optional ? <span className="ml-1.5 font-normal text-muted">(optional)</span> : null}
+        {optional ? (
+          <span className="ml-1.5 font-medium text-muted">(optional)</span>
+        ) : null}
       </label>
       {helper ? (
-        <p id={`${id}-helper`} className="text-[12px] leading-[1.4] text-muted">
+        <p id={`${id}-helper`} className="text-[12.5px] leading-[1.45] text-muted">
           {helper}
         </p>
       ) : null}
       {children}
       {error ? (
-        <p id={`${id}-error`} className="text-[12px] leading-[1.4] text-danger">
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="text-[12.5px] font-medium leading-[1.45] text-danger"
+        >
           {error}
         </p>
       ) : null}
@@ -151,4 +164,15 @@ export function describedBy(
     return { "aria-describedby": `${id}-helper` };
   }
   return { "aria-describedby": undefined };
+}
+
+export function FormError({ children }: { children: React.ReactNode }) {
+  return (
+    <p
+      role="alert"
+      className="rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-[12.5px] font-medium leading-[1.5] text-danger"
+    >
+      {children}
+    </p>
+  );
 }

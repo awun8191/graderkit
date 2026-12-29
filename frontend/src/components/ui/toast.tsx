@@ -84,23 +84,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={item.id}
             role="status"
-            className="pointer-events-auto flex items-start gap-3 rounded-lg border border-ink bg-ink px-4 py-3 text-canvas"
+            className="pointer-events-auto flex items-start gap-3 rounded-[14px] border border-ink/10 bg-ink px-4 py-3 text-canvas shadow-[var(--shadow-pop)]"
           >
             <span
               aria-hidden="true"
               className={cx(
-                "mt-1 size-2 shrink-0",
+                "mt-1.5 size-2 shrink-0 rounded-[2.5px]",
                 item.tone === "danger"
-                  ? "bg-danger"
+                  ? "bg-toast-danger"
                   : item.tone === "success"
-                    ? "bg-success"
-                    : "bg-accent-bright",
+                    ? "bg-toast-success"
+                    : "bg-gold",
               )}
             />
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium leading-[1.4]">{item.title}</p>
+              <p className="text-[13.5px] font-semibold leading-[1.4]">
+                {item.title}
+              </p>
               {item.description ? (
-                <p className="mt-1 text-[12px] leading-[1.5] text-canvas/80">
+                <p className="mt-1 text-[12.5px] leading-[1.5] text-canvas/80">
                   {item.description}
                 </p>
               ) : null}
@@ -109,7 +111,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => dismiss(item.id)}
               aria-label="Dismiss notification"
-              className="-mr-1 -mt-1 inline-flex size-6 shrink-0 items-center justify-center rounded-lg text-canvas/80 transition-colors duration-150 ease-ui hover:bg-canvas/10 hover:text-canvas"
+              className="-mr-1 -mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-[8px] text-canvas/80 transition-colors duration-150 ease-ui hover:bg-canvas/10 hover:text-canvas max-md:size-9"
             >
               <XIcon size={14} />
             </button>

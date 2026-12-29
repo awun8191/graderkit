@@ -66,10 +66,11 @@ export function DataTable<TData extends object>({
   selectedIds,
   onSelectedIdsChange,
   density = "comfortable",
-  itemLabel = "ROWS",
+  itemLabel = "rows",
   mobilePrimaryColumnId,
   bulkActions,
   hidePagination = false,
+  embedded = false,
 }: {
   data: TData[];
   columns: DataTableColumn<TData>[];
@@ -95,6 +96,7 @@ export function DataTable<TData extends object>({
   mobilePrimaryColumnId?: string;
   bulkActions?: (selected: Set<string>, clear: () => void) => ReactNode;
   hidePagination?: boolean;
+  embedded?: boolean;
 }) {
   const selectionEnabled = Boolean(onSelectedIdsChange);
   const rows = loading || error ? EMPTY_ROWS : (data ?? EMPTY_ROWS);
@@ -170,13 +172,15 @@ export function DataTable<TData extends object>({
       if (!onSelectedIdsChange) {
         return;
       }
-      const next = typeof updater === "function" ? updater(rowSelection) : updater;
+      const next =
+        typeof updater === "function" ? updater(rowSelection) : updater;
       onSelectedIdsChange(
         new Set(Object.keys(next).filter((key) => next[key])),
       );
     },
     onPaginationChange: (updater) => {
-      const next = typeof updater === "function" ? updater(pagination) : updater;
+      const next =
+        typeof updater === "function" ? updater(pagination) : updater;
       if (next.pageSize !== limit) {
         onLimitChange(next.pageSize);
       } else if (next.pageIndex + 1 !== page) {
@@ -197,7 +201,7 @@ export function DataTable<TData extends object>({
   const someSelected = table.getIsSomePageRowsSelected();
   const hasRows = rows.length > 0;
   const gridColumns = columns.length + (selectionEnabled ? 1 : 0);
-  const rowPy = density === "compact" ? "py-2" : "py-3";
+  const rowPy = density === "compact" ? "py-2.5" : "py-3.5";
 
   const mobileColumns = columns.filter(
     (column) =>
@@ -225,7 +229,6 @@ export function DataTable<TData extends object>({
   function handleRowKeyDown(
     event: React.KeyboardEvent<HTMLElement>,
     row: TData,
-    tableRowIndex?: number,
   ) {
     if (event.key === "Enter" && onRowClick) {
       const target = event.target as HTMLElement;
@@ -268,16 +271,21 @@ export function DataTable<TData extends object>({
         nextItem.focus();
       }
     }
-    void tableRowIndex;
   }
 
   const clearSelection = () => onSelectedIdsChange?.(new Set());
 
   return (
-    <div className="border border-hairline bg-surface">
+    <div
+      className={cx(
+        embedded
+          ? "min-w-0"
+          : "overflow-hidden rounded-[22px] border border-hairline bg-surface shadow-[var(--shadow-panel)] max-md:rounded-[18px]",
+      )}
+    >
       {selectionEnabled && selectedIds && selectedIds.size > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tag-border bg-tag-bg px-4 py-2">
-          <p className="gk-tabular font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-accent-deep">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tag-border bg-gold-soft px-5 py-2.5">
+          <p className="gk-tabular text-[12.5px] font-semibold leading-[1.4] text-gold-ink">
             {selectedIds.size} selected
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -285,7 +293,7 @@ export function DataTable<TData extends object>({
             <button
               type="button"
               onClick={clearSelection}
-              className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.1em] text-accent-deep underline-offset-4 hover:underline"
+              className="min-h-9 rounded-[9px] px-2 text-[12.5px] font-semibold leading-[1.4] text-gold-ink underline-offset-4 hover:underline"
             >
               Clear selection
             </button>
@@ -294,7 +302,7 @@ export function DataTable<TData extends object>({
       ) : null}
 
       <div className="hidden md:block">
-        <div className="max-h-[70vh] overflow-auto">
+        <div className="gk-sheet-scroll max-h-[70vh] overflow-auto">
           <table className="w-full border-collapse text-left">
             <caption className="sr-only">{caption}</caption>
             <thead>
@@ -308,11 +316,11 @@ export function DataTable<TData extends object>({
                     );
                     const isFirstData = !isSelect && dataColumnIndex === 0;
                     const stickyClass = isSelect
-                      ? "sticky left-0 z-30 bg-surface"
+                      ? "sticky left-0 z-30 bg-plate"
                       : isFirstData
                         ? selectionEnabled
-                          ? "sticky left-11 z-20 bg-surface"
-                          : "sticky left-0 z-20 bg-surface"
+                          ? "sticky left-11 z-20 bg-plate"
+                          : "sticky left-0 z-20 bg-plate"
                         : "";
                     const sorted =
                       sort && column?.sortKey === sort.id
@@ -327,7 +335,7 @@ export function DataTable<TData extends object>({
                           key={header.id}
                           scope="col"
                           className={cx(
-                            "sticky top-0 z-30 w-11 border-b border-hairline bg-surface px-3 py-2.5",
+                            "sticky top-0 z-30 w-11 border-y border-hairline bg-plate px-3 py-2.5 first:pl-4",
                             stickyClass,
                           )}
                         >
@@ -337,11 +345,14 @@ export function DataTable<TData extends object>({
                             checked={selectAll}
                             ref={(element) => {
                               if (element) {
-                                element.indeterminate = someSelected && !selectAll;
+                                element.indeterminate =
+                                  someSelected && !selectAll;
                               }
                             }}
                             onChange={(event) =>
-                              table.toggleAllPageRowsSelected(event.target.checked)
+                              table.toggleAllPageRowsSelected(
+                                event.target.checked,
+                              )
                             }
                             aria-label="Select all rows on this page"
                             className="size-4 cursor-pointer accent-accent align-middle"
@@ -360,7 +371,7 @@ export function DataTable<TData extends object>({
                         scope="col"
                         aria-sort={sorted ?? "none"}
                         className={cx(
-                          "sticky top-0 z-20 whitespace-nowrap border-b border-hairline bg-surface px-4 py-2.5 font-mono text-[11px] font-normal uppercase leading-[1.4] tracking-[0.12em] text-muted",
+                          "sticky top-0 z-20 whitespace-nowrap border-y border-hairline bg-plate px-3.5 py-2.5 text-[12px] font-semibold leading-[1.4] text-muted first:pl-5 last:pr-5",
                           column.align === "right" ? "text-right" : "text-left",
                           stickyClass,
                           column.headerClassName,
@@ -373,7 +384,7 @@ export function DataTable<TData extends object>({
                             type="button"
                             onClick={() => toggleSort(column)}
                             className={cx(
-                              "inline-flex items-center gap-1 font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] transition-colors duration-150 ease-ui hover:text-ink",
+                              "inline-flex min-h-8 items-center gap-1 text-[12px] font-semibold leading-[1.4] transition-colors duration-150 ease-ui hover:text-ink",
                               sorted ? "text-ink" : "text-muted",
                             )}
                           >
@@ -383,7 +394,10 @@ export function DataTable<TData extends object>({
                             ) : sorted === "descending" ? (
                               <ArrowDownIcon size={12} />
                             ) : (
-                              <ChevronsUpDownIcon size={12} className="text-muted" />
+                              <ChevronsUpDownIcon
+                                size={12}
+                                className="text-card-border-hover"
+                              />
                             )}
                           </button>
                         ) : (
@@ -402,15 +416,15 @@ export function DataTable<TData extends object>({
                 <tr>
                   <td
                     colSpan={gridColumns}
-                    className="border-b border-hairline bg-danger-soft px-4 py-3"
+                    className="border-b border-hairline bg-danger-soft px-5 py-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="text-[13px] font-medium leading-[1.45] text-danger">
+                        <p className="text-[13.5px] font-semibold leading-[1.45] text-danger">
                           {error.message}
                         </p>
                         {error.nextStep ? (
-                          <p className="mt-0.5 text-[12px] leading-[1.5] text-ink-soft">
+                          <p className="mt-0.5 text-[12.5px] leading-[1.5] text-ink-soft">
                             {error.nextStep}
                           </p>
                         ) : null}
@@ -419,7 +433,7 @@ export function DataTable<TData extends object>({
                         <button
                           type="button"
                           onClick={onRetry}
-                          className="h-8 rounded-lg border border-card-border bg-surface px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ink transition-colors duration-150 ease-ui hover:border-card-border-hover"
+                          className="h-9 rounded-[10px] border border-line-strong bg-surface px-3.5 text-[12.5px] font-semibold text-ink transition-colors duration-150 ease-ui hover:border-ink"
                         >
                           Retry
                         </button>
@@ -446,15 +460,25 @@ export function DataTable<TData extends object>({
                           return;
                         }
                         const target = event.target as HTMLElement;
-                        if (target.closest("button,a,input,select,textarea,[role=menuitem]")) {
+                        if (
+                          target.closest(
+                            "button,a,input,select,textarea,[role=menuitem]",
+                          )
+                        ) {
                           return;
                         }
                         onRowClick(row.original);
                       }}
-                      onKeyDown={(event) => handleRowKeyDown(event, row.original)}
+                      onKeyDown={(event) =>
+                        handleRowKeyDown(event, row.original)
+                      }
                       className={cx(
-                        "group border-b border-hairline transition-colors duration-150 ease-ui last:border-b-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
-                        selected ? "bg-tag-bg" : "hover:bg-row-hover",
+                        "group border-b border-hairline transition-colors duration-150 ease-ui last:border-b-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus",
+                        selected
+                          ? "bg-selected-row"
+                          : onRowClick
+                            ? "hover:bg-row-hover"
+                            : "",
                         onRowClick ? "cursor-pointer" : "",
                       )}
                     >
@@ -469,9 +493,11 @@ export function DataTable<TData extends object>({
                           <td
                             key={cell.id}
                             className={cx(
-                              "px-4 align-top text-[14px] leading-[1.45] text-ink",
+                              "px-3.5 align-middle text-[13.5px] leading-[1.45] text-ink first:pl-5 last:pr-5",
                               rowPy,
-                              column?.align === "right" ? "text-right" : "text-left",
+                              column?.align === "right"
+                                ? "text-right"
+                                : "text-left",
                               isSelect
                                 ? "sticky left-0 z-10 w-11 bg-surface px-3 group-hover:bg-row-hover"
                                 : isFirstData
@@ -479,7 +505,7 @@ export function DataTable<TData extends object>({
                                       "sticky z-10 bg-surface group-hover:bg-row-hover",
                                       selectionEnabled ? "left-11" : "left-0",
                                       selected
-                                        ? "relative bg-tag-bg before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent group-hover:bg-tag-bg"
+                                        ? "relative bg-selected-row before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-accent group-hover:bg-selected-row"
                                         : "",
                                     )
                                   : "",
@@ -504,26 +530,31 @@ export function DataTable<TData extends object>({
 
       <div className="md:hidden">
         {loading ? (
-          <div className="flex flex-col gap-3 p-4" aria-hidden="true">
+          <div className="flex flex-col gap-3 p-3.5" aria-hidden="true">
             {Array.from({ length: 4 }, (_, index) => (
-              <div key={index} className="flex flex-col gap-2 border-b border-hairline pb-3 last:border-0">
-                <div className="h-3 w-1/3 bg-plate" />
-                <div className="h-3 w-full bg-plate" />
-                <div className="h-3 w-2/3 bg-plate" />
+              <div
+                key={index}
+                className="flex flex-col gap-2.5 rounded-[15px] border border-hairline p-3.5"
+              >
+                <div className="gk-shimmer h-3 w-1/3 rounded-[6px]" />
+                <div className="gk-shimmer h-3 w-full rounded-[6px]" />
+                <div className="gk-shimmer h-3 w-2/3 rounded-[6px]" />
               </div>
             ))}
           </div>
         ) : error ? (
           <div className="bg-danger-soft p-4">
-            <p className="text-[13px] font-medium text-danger">{error.message}</p>
+            <p className="text-[13.5px] font-semibold text-danger">
+              {error.message}
+            </p>
             {error.nextStep ? (
-              <p className="mt-1 text-[12px] text-ink-soft">{error.nextStep}</p>
+              <p className="mt-1 text-[12.5px] text-ink-soft">{error.nextStep}</p>
             ) : null}
             {onRetry ? (
               <button
                 type="button"
                 onClick={onRetry}
-                className="mt-3 h-8 rounded-lg border border-card-border bg-surface px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ink"
+                className="mt-3 h-10 rounded-[10px] border border-line-strong bg-surface px-3.5 text-[13px] font-semibold text-ink"
               >
                 Retry
               </button>
@@ -532,7 +563,7 @@ export function DataTable<TData extends object>({
         ) : !hasRows ? (
           <div>{empty}</div>
         ) : (
-          <div data-table-rows>
+          <div data-table-rows className="flex flex-col gap-2.5 p-3">
             {table.getRowModel().rows.map((row) => {
               const selected = row.getIsSelected();
               return (
@@ -545,20 +576,24 @@ export function DataTable<TData extends object>({
                       return;
                     }
                     const target = event.target as HTMLElement;
-                    if (target.closest("button,a,input,select,textarea,[role=menuitem]")) {
+                    if (
+                      target.closest(
+                        "button,a,input,select,textarea,[role=menuitem]",
+                      )
+                    ) {
                       return;
                     }
                     onRowClick(row.original);
                   }}
                   onKeyDown={(event) => handleRowKeyDown(event, row.original)}
                   className={cx(
-                    "relative border-b border-hairline bg-surface px-4 py-3 last:border-b-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
+                    "relative rounded-[15px] border border-hairline p-3.5 transition-colors duration-150 ease-ui focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                     selected
-                      ? "bg-tag-bg before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent"
-                      : "",
+                      ? "border-tag-border bg-selected-row before:absolute before:bottom-3 before:left-0 before:top-3 before:w-[3px] before:rounded-r before:bg-accent"
+                      : "bg-surface",
                   )}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-2.5">
                     {selectionEnabled ? (
                       <label className="-m-2 flex size-11 shrink-0 cursor-pointer items-center justify-center">
                         <input
@@ -572,14 +607,19 @@ export function DataTable<TData extends object>({
                       </label>
                     ) : null}
                     <div className="min-w-0 flex-1 text-[14px] leading-[1.45] text-ink">
-                      {primaryColumn ? primaryColumn.cell(row.original) : null}
+                      {primaryColumn
+                        ? primaryColumn.cell(row.original)
+                        : null}
                     </div>
                   </div>
                   {secondaryMobileColumns.length > 0 ? (
-                    <dl className="mt-2 flex flex-col gap-1.5">
+                    <dl className="mt-3 flex flex-col gap-1.5 border-t border-hairline pt-2.5">
                       {secondaryMobileColumns.map((column) => (
-                        <div key={column.id} className="flex items-start justify-between gap-4">
-                          <dt className="shrink-0 pt-0.5 font-mono text-[10px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
+                        <div
+                          key={column.id}
+                          className="flex items-start justify-between gap-4"
+                        >
+                          <dt className="shrink-0 pt-0.5 text-[12px] font-semibold leading-[1.4] text-muted">
                             {column.header}
                           </dt>
                           <dd className="min-w-0 text-right text-[13px] leading-[1.45] text-ink">

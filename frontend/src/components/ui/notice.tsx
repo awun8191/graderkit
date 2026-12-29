@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 
-import { LockIcon } from "./icons";
+import { AlertIcon, LockIcon } from "./icons";
 
 export function Notice({
   tone = "warning",
@@ -19,32 +19,47 @@ export function Notice({
 }) {
   const toneClass =
     tone === "danger"
-      ? "border-danger bg-danger-soft"
+      ? "border-danger/25 bg-danger-soft"
       : tone === "accent"
-        ? "border-tag-border bg-plate"
-        : "border-warning bg-warning-soft";
+        ? "border-tag-border bg-gold-soft/60"
+        : "border-tag-border bg-warning-soft";
+
+  const iconClass =
+    tone === "warning"
+      ? "text-warning"
+      : tone === "danger"
+        ? "text-danger"
+        : "text-gold-ink";
+
+  const Icon = tone === "warning" ? LockIcon : AlertIcon;
 
   return (
     <div
       className={cx(
-        "flex flex-col gap-3 border p-4 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-3 rounded-[16px] border p-4 sm:flex-row sm:items-center sm:justify-between",
         toneClass,
         className,
       )}
     >
       <div className="flex items-start gap-3">
-        <LockIcon
-          size={16}
+        <span
+          aria-hidden="true"
           className={cx(
-            "mt-0.5 shrink-0",
-            tone === "warning" ? "text-warning" : tone === "danger" ? "text-danger" : "text-accent",
+            "mt-0.5 grid size-8 shrink-0 place-items-center rounded-[10px] bg-surface/80",
+            iconClass,
           )}
-        />
+        >
+          <Icon size={16} />
+        </span>
         <div>
           {title ? (
-            <p className="text-[14px] font-medium leading-[1.45] text-ink">{title}</p>
+            <p className="text-[14px] font-semibold leading-[1.4] text-ink">
+              {title}
+            </p>
           ) : null}
-          <div className="text-[13px] leading-[1.5] text-ink-soft">{children}</div>
+          <div className="mt-0.5 text-[13px] leading-[1.5] text-ink-soft">
+            {children}
+          </div>
         </div>
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}

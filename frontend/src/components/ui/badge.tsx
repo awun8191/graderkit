@@ -1,15 +1,13 @@
-import { cx } from "@/lib/format";
-
-import { labelForJudgmentStatus, labelForRunStatus } from "@/lib/format";
+import { cx, labelForJudgmentStatus, labelForRunStatus } from "@/lib/format";
 
 export type BadgeTone = "muted" | "accent" | "success" | "warning" | "danger";
 
 const toneClasses: Record<BadgeTone, string> = {
-  muted: "border-muted bg-row-hover text-muted",
-  accent: "border-accent bg-tag-bg text-accent-deep",
-  success: "border-success bg-success-soft text-success",
-  warning: "border-warning bg-warning-soft text-warning",
-  danger: "border-danger bg-danger-soft text-danger",
+  muted: "text-muted",
+  accent: "text-gold-ink",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
 };
 
 export function Badge({
@@ -24,12 +22,15 @@ export function Badge({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-sm border px-1.5 py-0.5 font-mono text-[10px] uppercase leading-[1.4] tracking-[0.08em]",
+        "inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold leading-[1.35]",
         toneClasses[tone],
         className,
       )}
     >
-      <span aria-hidden="true" className="size-1.5 shrink-0 bg-current" />
+      <span
+        aria-hidden="true"
+        className="size-2 shrink-0 rounded-[2.5px] bg-current"
+      />
       {children}
     </span>
   );

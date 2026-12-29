@@ -376,7 +376,7 @@ function NewRunForm({
       {conflictError ? (
         <div
           role="alert"
-          className="flex flex-col gap-2 border border-danger bg-danger-soft p-3 text-[12px] leading-[1.5]"
+          className="flex flex-col gap-2 rounded-[14px] border border-danger/25 bg-danger-soft p-3.5 text-[12.5px] leading-[1.5]"
         >
           <p className="font-medium text-danger">{conflictError}</p>
           <p className="text-ink-soft">
@@ -385,14 +385,14 @@ function NewRunForm({
           {activeRun ? (
             <Link
               href={`/projects/${project.id}/runs/${activeRun.id}`}
-              className="w-fit font-mono text-[11px] uppercase tracking-[0.1em] text-accent underline-offset-4 hover:underline"
+              className="w-fit text-[13px] font-semibold text-accent underline-offset-4 hover:underline"
             >
               Open run {activeRun.id}
             </Link>
           ) : (
             <Link
               href={`/projects/${project.id}/runs`}
-              className="w-fit font-mono text-[11px] uppercase tracking-[0.1em] text-accent underline-offset-4 hover:underline"
+              className="w-fit text-[13px] font-semibold text-accent underline-offset-4 hover:underline"
             >
               Open runs
             </Link>
@@ -403,7 +403,7 @@ function NewRunForm({
       {lockedError ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 border border-warning bg-warning-soft p-3 text-[12px] leading-[1.5] text-ink-soft"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-tag-border bg-warning-soft p-3.5 text-[12.5px] leading-[1.5] text-ink-soft"
         >
           <span>The vault is locked. Unlock it to start a run.</span>
           <Button variant="secondary" size="small" onClick={vault.openUnlock}>
@@ -413,7 +413,7 @@ function NewRunForm({
       ) : null}
 
       {serverError ? (
-        <p role="alert" className="border border-danger bg-danger-soft px-3 py-2 text-[12px] leading-[1.5] text-danger">
+        <p role="alert" className="rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-[12.5px] font-medium leading-[1.5] text-danger">
           {serverError}
         </p>
       ) : null}

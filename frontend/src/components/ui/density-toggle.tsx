@@ -22,7 +22,10 @@ export function DensityToggle({
     <div
       role="group"
       aria-label="Table density"
-      className={cx("inline-flex rounded-lg border border-card-border bg-surface p-0.5", className)}
+      className={cx(
+        "inline-flex rounded-[11px] border border-card-border bg-plate p-1",
+        className,
+      )}
     >
       {options.map((option) => {
         const active = density === option.value;
@@ -33,9 +36,9 @@ export function DensityToggle({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cx(
-              "h-7 rounded-lg px-2.5 font-mono text-[10px] uppercase leading-none tracking-[0.1em] transition-colors duration-150 ease-ui max-md:h-11",
+              "h-8 rounded-[8px] px-3 text-[12.5px] font-semibold leading-none transition-colors duration-150 ease-ui max-md:h-11",
               active
-                ? "bg-tag-bg text-accent-deep"
+                ? "bg-surface text-ink shadow-[var(--shadow-soft)]"
                 : "text-muted hover:text-ink",
             )}
           >

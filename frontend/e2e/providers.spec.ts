@@ -1,35 +1,35 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const passphrase = process.env.E2E_VAULT_PASSPHRASE ?? "correct horse battery staple";
-const keyValue = "sk-mock-e2e-00001234";
+const keyValue = "sk-test-e2e-00001234";
 const keyLabel = `E2E Fake OpenAI ${Date.now()}`;
 
 async function ensureUnlocked(page: Page) {
   const sidebar = page.locator("aside");
-  const statusLabel = sidebar.getByText(/^(NOT SET|LOCKED|UNLOCKED)$/);
+  const statusLabel = sidebar.getByText(/^Vault (not set up|locked|unlocked|checking|status unavailable)$/i);
   await expect(statusLabel).toBeVisible();
-  const status = (await statusLabel.innerText()).toUpperCase();
+  const status = (await statusLabel.innerText()).toLowerCase();
 
-  if (status === "NOT SET") {
-    await page.getByRole("button", { name: "Set up the vault" }).click();
+  if (status === "vault not set up") {
+    await sidebar.getByRole("button", { name: "Set up the vault" }).click();
     const dialog = page.locator("dialog");
     await expect(dialog.getByRole("heading", { name: "Set up the vault" })).toBeVisible();
     await dialog.locator("#vault-passphrase").fill(passphrase);
     await dialog.locator("#vault-confirm").fill(passphrase);
     await dialog.getByRole("button", { name: "Set up vault" }).click();
     await expect(dialog).toBeHidden();
-    await expect(sidebar.getByText(/^UNLOCKED$/)).toBeVisible();
+    await expect(sidebar.getByText(/^Vault unlocked$/i)).toBeVisible();
     return;
   }
 
-  if (status === "LOCKED") {
-    await page.getByRole("button", { name: "Unlock the vault" }).click();
+  if (status === "vault locked") {
+    await sidebar.getByRole("button", { name: "Unlock the vault" }).click();
     const dialog = page.locator("dialog");
     await expect(dialog.getByRole("heading", { name: "Unlock the vault" })).toBeVisible();
     await dialog.locator("#unlock-passphrase").fill(passphrase);
     await dialog.getByRole("button", { name: "Unlock", exact: true }).click();
     await expect(dialog).toBeHidden();
-    await expect(sidebar.getByText(/^UNLOCKED$/)).toBeVisible();
+    await expect(sidebar.getByText(/^Vault unlocked$/i)).toBeVisible();
   }
 }
 
@@ -72,24 +72,24 @@ test("vault, keys, model browser, lock and unlock work with the real API", async
   const modelTable = page.getByRole("table", {
     name: "Models from the selected provider key",
   });
-  await expect(modelTable.getByText("mock-grader", { exact: true })).toBeVisible();
-  await expect(modelTable.getByText("Mock Grader", { exact: true })).toBeVisible();
-  await expect(modelTable.getByText("Mock Grader Mini", { exact: true })).toBeVisible();
+  await expect(modelTable.getByText("test-grader", { exact: true })).toBeVisible();
+  await expect(modelTable.getByText("Test Grader", { exact: true })).toBeVisible();
+  await expect(modelTable.getByText("Test Grader Mini", { exact: true })).toBeVisible();
   const modelRows = modelTable.locator("tbody tr");
-  await expect(modelRows.nth(0)).toContainText("Mock Grader");
-  await expect(modelRows.nth(1)).toContainText("Mock Grader Mini");
+  await expect(modelRows.nth(0)).toContainText("Test Grader");
+  await expect(modelRows.nth(1)).toContainText("Test Grader Mini");
 
   // Search filters the list by name and ID.
   const search = page.locator("#browser-search");
   await search.fill("mini");
-  await expect(modelTable.getByText("mock-grader-mini", { exact: true })).toBeVisible();
-  await expect(modelTable.getByText("mock-grader", { exact: true })).toHaveCount(0);
+  await expect(modelTable.getByText("test-grader-mini", { exact: true })).toBeVisible();
+  await expect(modelTable.getByText("test-grader", { exact: true })).toHaveCount(0);
   await search.fill("missing-model");
   await expect(
     modelTable.getByText("No model matches this search."),
   ).toBeVisible();
   await search.fill("");
-  await expect(modelTable.getByText("mock-grader", { exact: true })).toBeVisible();
+  await expect(modelTable.getByText("test-grader", { exact: true })).toBeVisible();
 
   // The refresh action asks the API to bypass its cache.
   const refreshRequest = page.waitForRequest(
@@ -118,21 +118,20 @@ test("vault, keys, model browser, lock and unlock work with the real API", async
   );
   await page.getByRole("button", { name: `Actions for ${keyLabel}` }).click();
   await page.getByRole("menuitem", { name: "Test" }).click();
-  await expect(row.getByText(/^OK \/ 2 MODELS \/ \d+ MS$/)).toBeVisible();
+  await expect(row.getByText(/^Passed · 2 models · \d+ ms$/)).toBeVisible();
   await modelsAfterTest;
-  await expect(modelTable.getByText("mock-grader", { exact: true })).toBeVisible();
+  await expect(modelTable.getByText("test-grader", { exact: true })).toBeVisible();
 
   // Lock the vault and check that the key controls are replaced by the notice.
-  await page.getByRole("button", { name: "Vault actions" }).click();
-  await page.getByRole("menuitem", { name: "Lock vault" }).click();
   const sidebar = page.locator("aside");
-  await expect(sidebar.getByText(/^LOCKED$/)).toBeVisible();
+  await sidebar.getByRole("button", { name: "Lock vault" }).click();
+  await expect(sidebar.getByText(/^Vault locked$/i)).toBeVisible();
   await expect(page.getByText("The vault is locked.").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Add key" })).toHaveCount(0);
-  await expect(page.getByText("mock-grader", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("test-grader", { exact: true })).toHaveCount(0);
 
   // Unlock the vault again from the keyboard and check that focus starts in the passphrase field.
-  const unlockButton = page.getByRole("button", { name: "Unlock the vault" });
+  const unlockButton = sidebar.getByRole("button", { name: "Unlock the vault" });
   await unlockButton.focus();
   await page.keyboard.press("Enter");
   const unlockDialog = page.locator("dialog");
@@ -141,7 +140,7 @@ test("vault, keys, model browser, lock and unlock work with the real API", async
   await unlockDialog.locator("#unlock-passphrase").fill(passphrase);
   await unlockDialog.getByRole("button", { name: "Unlock", exact: true }).click();
   await expect(unlockDialog).toBeHidden();
-  await expect(sidebar.getByText(/^UNLOCKED$/)).toBeVisible();
+  await expect(sidebar.getByText(/^Vault unlocked$/i)).toBeVisible();
   await expect(page.locator("tr", { hasText: keyLabel })).toBeVisible();
 
   // Delete the key so the smoke test can run again on the same data dir.
