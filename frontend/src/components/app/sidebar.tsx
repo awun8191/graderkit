@@ -21,6 +21,11 @@ import { useProject } from "@/features/projects/queries";
 import { useRuns } from "@/features/runs/queries";
 import { useVault } from "@/features/vault/vault-context";
 import { cx, formatNumber, padNumber } from "@/lib/format";
+import {
+  isProjectsRoute,
+  isProvidersRoute,
+  projectIdFromRoute,
+} from "@/lib/routes";
 
 import { Wordmark } from "./wordmark";
 
@@ -314,8 +319,7 @@ function SidebarContent({
   tone?: Tone;
   showBrand?: boolean;
 }) {
-  const projectMatch = /^\/projects\/(\d+)/.exec(pathname);
-  const projectId = projectMatch ? Number(projectMatch[1]) : null;
+  const projectId = projectIdFromRoute(pathname);
 
   const primary = [
     {
@@ -328,13 +332,13 @@ function SidebarContent({
       href: "/projects",
       label: "Projects",
       icon: FolderIcon,
-      active: pathname === "/projects",
+      active: isProjectsRoute(pathname),
     },
     {
       href: "/settings/providers",
       label: "Providers",
       icon: KeyIcon,
-      active: pathname.startsWith("/settings"),
+      active: isProvidersRoute(pathname),
     },
   ];
 

@@ -5,6 +5,11 @@ import { Fragment, type ReactNode } from "react";
 
 import { MenuIcon } from "@/components/ui/icons";
 import { padNumber } from "@/lib/format";
+import {
+  isProjectsRoute,
+  isProvidersRoute,
+  projectIdFromRoute,
+} from "@/lib/routes";
 
 import { Wordmark } from "./wordmark";
 
@@ -12,14 +17,17 @@ export function buildBreadcrumbs(pathname: string): string[] {
   if (pathname === "/") {
     return ["Workspace", "Overview"];
   }
-  if (pathname.startsWith("/settings/providers")) {
+  if (isProvidersRoute(pathname)) {
     return ["Workspace", "Providers"];
   }
-  const projectMatch = /^\/projects\/(\d+)(?:\/(.*))?$/.exec(pathname);
-  if (projectMatch) {
-    const projectId = padNumber(projectMatch[1], 2);
-    const rest = (projectMatch[2] ?? "").split("/").filter(Boolean);
-    const crumbs = ["Workspace", `Project ${projectId}`];
+  const projectId = projectIdFromRoute(pathname);
+  if (projectId !== null) {
+    const rest = pathname
+      .replace(/^\/projects\/\d+/, "")
+      .replace(/\/+$/, "")
+      .split("/")
+      .filter(Boolean);
+    const crumbs = ["Workspace", `Project ${padNumber(String(projectId), 2)}`];
     if (rest.length === 0) {
       return crumbs;
     }
@@ -28,32 +36,22 @@ export function buildBreadcrumbs(pathname: string): string[] {
       if (rest.length === 1) {
         return [...crumbs, "Data"];
       }
-      if (rest.length === 2 && rest[1] === "import") {
-        return [...crumbs, "Data", "Import"];
-      }
-      return ["Workspace", "Page not found"];
+      return [...crumbs, "Data", "Import"];
     }
     if (section === "evaluators") {
       if (rest.length === 1) {
         return [...crumbs, "Evaluators"];
       }
-      if (rest.length === 2 && /^\d+$/.test(rest[1])) {
-        return [...crumbs, "Evaluators", padNumber(rest[1], 2)];
-      }
-      return ["Workspace", "Page not found"];
+      return [...crumbs, "Evaluators", padNumber(rest[1], 2)];
     }
     if (section === "runs") {
       if (rest.length === 1) {
         return [...crumbs, "Runs"];
       }
-      if (rest.length === 2 && /^\d+$/.test(rest[1])) {
-        return [...crumbs, "Runs", `Run ${rest[1]}`];
-      }
-      return ["Workspace", "Page not found"];
+      return [...crumbs, "Runs", `Run ${rest[1]}`];
     }
-    return ["Workspace", "Page not found"];
   }
-  if (pathname === "/projects" || pathname === "/projects/") {
+  if (isProjectsRoute(pathname)) {
     return ["Workspace", "Projects"];
   }
   return ["Workspace", "Page not found"];
