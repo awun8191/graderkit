@@ -1,16 +1,19 @@
-# graderkit
+# GraderKit
 
-**Local-first LLM evaluation.** Store a provider key, import questions and AI
-responses from a CSV, and score each response against your system
-instructions with a judge model.
+**Open-source, local-first LLM evaluation.** GraderKit grades AI responses
+against your system instructions with a judge model and a rubric. Use it as a
+local LLM-as-a-judge workspace. Store a provider API key, import questions
+and AI responses from a CSV file, and review scores, labels and explanations
+in tables. It runs with FastAPI, SQLite and Next.js, records human ratings
+for calibration, and exports CSV.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-111111)](LICENSE)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-111111)](backend/pyproject.toml)
 [![Next.js 16](https://img.shields.io/badge/next.js-16.5-111111)](frontend/package.json)
 
-> **Status:** specification v0.1. This repository holds the plan, the data
-> model, the API contract, the design guide and a working scaffold. Feature
-> work starts at milestone 1 in `docs/plan.md`.
+> **Status:** v0.1.0 is in progress. `main` has the backend foundation, the
+> AES vault, provider keys, model lists and the Next.js UI screens.
+> Milestones 3 to 8 remain. See `docs/plan.md`.
 
 ## What it does
 
@@ -85,10 +88,10 @@ graderkit/
 | Milestone | Contents |
 |---|---|
 | 0 | Foundation: docs, scaffold, Compose, health check (done) |
-| 1 | Backend foundation: settings, database, errors, migrations |
-| 2 | Vault, provider keys and model lists |
-| 3 | Projects |
-| 4 | Datasets, CSV import and case table |
+| 1 | Backend foundation: settings, database, errors, migrations (done) |
+| 2 | Vault, provider keys and model lists (done) |
+| 3 | Projects (in progress) |
+| 4 | Datasets, CSV import and case table (in progress) |
 | 5 | Evaluators and the instruction-alignment judge |
 | 6 | Judge runs, worker, progress and export |
 | 7 | Human ratings and calibration statistics |
