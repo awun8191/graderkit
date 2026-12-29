@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 
@@ -71,9 +70,9 @@ export function Topbar({
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-hairline bg-surface px-4 md:px-8">
       <div className="flex min-w-0 items-center gap-3">
-        <Link href="/" className="md:hidden">
+        <span className="md:hidden">
           <Wordmark />
-        </Link>
+        </span>
         <nav
           aria-label="Breadcrumb"
           className="hidden min-w-0 items-center gap-2 whitespace-nowrap font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted md:flex"
