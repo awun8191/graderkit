@@ -23,6 +23,10 @@ class InvalidPassphrase(DomainError):
     pass
 
 
+class FileTooLarge(DomainError):
+    pass
+
+
 class ValidationFailed(DomainError):
     def __init__(
         self,
