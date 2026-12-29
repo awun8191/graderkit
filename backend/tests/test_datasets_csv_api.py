@@ -279,6 +279,62 @@ def test_csv_import_mapping_skip_rows_and_metadata(unlocked_client):
     assert items[2]["question"] == "third"
 
 
+def test_csv_import_enforces_case_field_length_limits(unlocked_client):
+    client = unlocked_client
+    project = _create_project(client)
+    dataset = _create_dataset(client, project["id"], "Limits")
+    rows = [
+        ["e" * 200, "q" * 20000, "r" * 50000, "s" * 20000, "o" * 20000],
+        ["e" * 201, "q", "r", "", ""],
+        ["e2", "q" * 20001, "r", "", ""],
+        ["e3", "q", "r" * 50001, "", ""],
+        ["e4", "q", "r", "s" * 20001, ""],
+        ["e5", "q", "r", "", "o" * 20001],
+        ["e6", "q" * 20001, "r" * 50001, "", ""],
+    ]
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer)
+    writer.writerow(["external_id", "question", "response", "system", "expected"])
+    writer.writerows(rows)
+    response = _import(
+        client,
+        dataset["id"],
+        buffer.getvalue().encode(),
+        question_column="question",
+        response_column="response",
+        system_prompt_column="system",
+        expected_output_column="expected",
+        external_id_column="external_id",
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["imported"] == 1
+    assert body["skipped"] == 6
+    assert body["case_count"] == 1
+    assert body["errors"] == [
+        {"row": 2, "message": "The external_id exceeds the 200 character limit."},
+        {"row": 3, "message": "The question exceeds the 20000 character limit."},
+        {"row": 4, "message": "The ai_response exceeds the 50000 character limit."},
+        {"row": 5, "message": "The system_prompt exceeds the 20000 character limit."},
+        {"row": 6, "message": "The expected_output exceeds the 20000 character limit."},
+        {
+            "row": 7,
+            "message": (
+                "The question exceeds the 20000 character limit. "
+                "The ai_response exceeds the 50000 character limit."
+            ),
+        },
+    ]
+    page = _case_items(client, project["id"], dataset_id=dataset["id"])
+    assert page["total"] == 1
+    item = page["items"][0]
+    assert len(item["external_id"]) == 200
+    assert len(item["question"]) == 20000
+    assert len(item["ai_response"]) == 50000
+    assert len(item["system_prompt"]) == 20000
+    assert len(item["expected_output"]) == 20000
+
+
 def test_csv_import_without_header(unlocked_client):
     client = unlocked_client
     project = _create_project(client)

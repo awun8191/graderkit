@@ -5,12 +5,18 @@ from pydantic import BaseModel, Field, field_serializer, model_validator
 
 from graderkit.schemas.common import iso_utc
 
+QUESTION_MAX_LENGTH = 20000
+AI_RESPONSE_MAX_LENGTH = 50000
+SYSTEM_PROMPT_MAX_LENGTH = 20000
+EXPECTED_OUTPUT_MAX_LENGTH = 20000
+EXTERNAL_ID_MAX_LENGTH = 200
+
 
 class CaseUpdate(BaseModel):
-    question: str = Field(default=None, min_length=1, max_length=20000)
-    ai_response: str = Field(default=None, min_length=1, max_length=50000)
-    system_prompt: str | None = Field(default=None, max_length=20000)
-    expected_output: str | None = Field(default=None, max_length=20000)
+    question: str = Field(default=None, min_length=1, max_length=QUESTION_MAX_LENGTH)
+    ai_response: str = Field(default=None, min_length=1, max_length=AI_RESPONSE_MAX_LENGTH)
+    system_prompt: str | None = Field(default=None, max_length=SYSTEM_PROMPT_MAX_LENGTH)
+    expected_output: str | None = Field(default=None, max_length=EXPECTED_OUTPUT_MAX_LENGTH)
     metadata: dict[str, Any] = Field(default=None)
 
     @model_validator(mode="after")

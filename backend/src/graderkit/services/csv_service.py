@@ -9,6 +9,13 @@ from sqlalchemy.orm import Session
 
 from graderkit.errors import NotFound, ValidationFailed
 from graderkit.models import Dataset, TestCase
+from graderkit.schemas.cases import (
+    AI_RESPONSE_MAX_LENGTH,
+    EXPECTED_OUTPUT_MAX_LENGTH,
+    EXTERNAL_ID_MAX_LENGTH,
+    QUESTION_MAX_LENGTH,
+    SYSTEM_PROMPT_MAX_LENGTH,
+)
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 SAMPLE_ROWS = 5
@@ -21,6 +28,13 @@ EXPORT_COLUMNS = (
     "created_at",
 )
 FORMULA_PREFIXES = ("=", "+", "-", "@")
+FIELD_MAX_LENGTHS = (
+    ("question", QUESTION_MAX_LENGTH),
+    ("ai_response", AI_RESPONSE_MAX_LENGTH),
+    ("system_prompt", SYSTEM_PROMPT_MAX_LENGTH),
+    ("expected_output", EXPECTED_OUTPUT_MAX_LENGTH),
+    ("external_id", EXTERNAL_ID_MAX_LENGTH),
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -225,6 +239,27 @@ def import_csv(
         if not response:
             errors.append({"row": number, "message": "The response is empty."})
             continue
+        values = {
+            "question": question,
+            "ai_response": response,
+            "system_prompt": _optional_value(
+                row, indexes[system_prompt_column] if system_prompt_column else None
+            ),
+            "expected_output": _optional_value(
+                row, indexes[expected_output_column] if expected_output_column else None
+            ),
+            "external_id": _optional_value(
+                row, indexes[external_id_column] if external_id_column else None
+            ),
+        }
+        too_long = [
+            f"The {field} exceeds the {limit} character limit."
+            for field, limit in FIELD_MAX_LENGTHS
+            if values[field] is not None and len(values[field]) > limit
+        ]
+        if too_long:
+            errors.append({"row": number, "message": " ".join(too_long)})
+            continue
         extra_metadata = {
             column: row[index]
             for index, column in enumerate(columns)
@@ -233,18 +268,12 @@ def import_csv(
         new_cases.append(
             TestCase(
                 dataset_id=dataset_id,
-                external_id=_optional_value(
-                    row, indexes[external_id_column] if external_id_column else None
-                ),
+                external_id=values["external_id"],
                 row_index=next_index,
                 question=question,
                 ai_response=response,
-                system_prompt=_optional_value(
-                    row, indexes[system_prompt_column] if system_prompt_column else None
-                ),
-                expected_output=_optional_value(
-                    row, indexes[expected_output_column] if expected_output_column else None
-                ),
+                system_prompt=values["system_prompt"],
+                expected_output=values["expected_output"],
                 metadata_=extra_metadata,
                 created_at=now,
                 updated_at=now,
