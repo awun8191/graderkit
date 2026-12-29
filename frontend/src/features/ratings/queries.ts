@@ -38,8 +38,17 @@ export function useCreateRating(caseId: number) {
   return useMutation({
     mutationFn: (input: RatingCreateInput) => createRating(caseId, input),
     onMutate: async (input) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.ratings(caseId) });
-      const previous = queryClient.getQueryData<Rating[]>(queryKeys.ratings(caseId));
+      const key = queryKeys.ratings(caseId);
+      const state = queryClient.getQueryState(key);
+      // Only show an optimistic rating when the list has already loaded once.
+      // If the ratings route is missing or failing, writing an optimistic
+      // array would turn the shared probe into a success and start a request
+      // for every visible row after a failed save.
+      if (state?.status !== "success") {
+        return { previous: undefined };
+      }
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<Rating[]>(key) ?? [];
       const optimistic: Rating = {
         id: -Date.now(),
         case_id: caseId,
@@ -49,23 +58,12 @@ export function useCreateRating(caseId: number) {
         note: input.note ?? null,
         created_at: new Date().toISOString(),
       };
-      queryClient.setQueryData<Rating[]>(queryKeys.ratings(caseId), (current) => [
-        optimistic,
-        ...(current ?? []),
-      ]);
+      queryClient.setQueryData<Rating[]>(key, [optimistic, ...previous]);
       return { previous };
     },
     onError: (error, _input, context) => {
       if (context?.previous !== undefined) {
         queryClient.setQueryData(queryKeys.ratings(caseId), context.previous);
-      } else {
-        // The list had no cached data yet (for example while showing a load
-        // error). Reset the query so the optimistic rating is dropped at once
-        // and the error state returns as the refetch settles.
-        void queryClient.resetQueries({
-          queryKey: queryKeys.ratings(caseId),
-          exact: true,
-        });
       }
       toast({
         title: "The rating was not saved.",
