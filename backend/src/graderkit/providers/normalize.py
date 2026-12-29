@@ -20,11 +20,25 @@ _NON_CHAT_PATTERNS = (
     re.compile(r"^(?:text|code)-(?:ada|babbage|curie|davinci)(?:[-_./]|$)"),
 )
 
+_OPENAI_NON_CHAT_PATTERNS = (
+    re.compile(r"(?:^|[-_./])live(?:[-_./]|$)"),
+    re.compile(r"(?:^|[-_./])codex(?:[-_./]|$)"),
+)
+
+
+def _matches(model_id: str, patterns: tuple[re.Pattern[str], ...]) -> bool:
+    normalized = model_id.strip().lower()
+    return any(pattern.search(normalized) for pattern in patterns)
+
 
 def is_non_chat_model_id(model_id: str) -> bool:
     """Detect clearly non-chat model families from IDs when capabilities are absent."""
-    normalized = model_id.strip().lower()
-    return any(pattern.search(normalized) for pattern in _NON_CHAT_PATTERNS)
+    return _matches(model_id, _NON_CHAT_PATTERNS)
+
+
+def is_non_chat_openai_model_id(model_id: str) -> bool:
+    """Detect OpenAI models that cannot use Chat Completions."""
+    return is_non_chat_model_id(model_id) or _matches(model_id, _OPENAI_NON_CHAT_PATTERNS)
 
 
 def dedupe_models(models: list[ModelInfo]) -> list[ModelInfo]:

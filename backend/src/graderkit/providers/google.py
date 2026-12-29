@@ -1,3 +1,4 @@
+import re
 from typing import Any
 from urllib.parse import quote
 
@@ -8,10 +9,43 @@ from graderkit.providers.base import (
     ProviderError,
 )
 from graderkit.providers.http import request_json
-from graderkit.providers.normalize import dedupe_models
+from graderkit.providers.normalize import sort_models
 from graderkit.providers.parsing import int_or_none
 
 GOOGLE_PAGE_SIZE = 1000
+
+# Gemini's models.list Model payload has no modality field. We rely on
+# supportedGenerationMethods containing generateContent, then use the model
+# `name` ID and `displayName` markers for models that also expose generateContent
+# but are media, audio, embedding, Live or agent-only products rather than chat.
+_GOOGLE_NON_CHAT_PATTERNS = (
+    re.compile(r"(?:^|[-_./])tts(?:[-_./]|$)"),
+    re.compile(r"(?:^|[-_./])asr(?:[-_./]|$)"),
+    re.compile(r"transcrib(?:e|ing|ed)"),
+    re.compile(r"transcription"),
+    re.compile(r"(?:^|[-_./])image(?:s)?(?:[-_./]|$)"),
+    re.compile(r"(?:^|[-_./])imagen(?:[-_./]|$)"),
+    re.compile(r"nano-banana"),
+    re.compile(r"(?:^|[-_./])lyria(?:[-_./]|$)"),
+    re.compile(r"(?:^|[-_./])music(?:[-_./]|$)"),
+    re.compile(r"(?:^|[-_./])veo(?:[-_./]|$)"),
+    re.compile(r"(?:^|[-_./])video(?:[-_./]|$)"),
+    re.compile(r"(?:^|[-_./])live(?:[-_./]|$)"),
+    re.compile(r"native-audio"),
+    re.compile(r"(?:^|[-_./])audio(?:[-_./]|$)"),
+    re.compile(r"(?:^|[-_./])speech(?:[-_./]|$)"),
+    re.compile(r"(?:^|[-_./])embed(?:ding)?s?(?:[-_./]|$)"),
+    re.compile(r"(?:^|[-_./])robotics(?:[-_./]|$)"),
+    re.compile(r"computer-use"),
+    re.compile(r"deep-research"),
+    re.compile(r"(?:^|[-_./])aqa(?:[-_./]|$)"),
+    re.compile(r"antigravity"),
+)
+
+
+def _is_google_chat_model(model_id: str, display_name: str) -> bool:
+    normalized = f"{model_id} {display_name}".lower().replace(" ", "-")
+    return not any(pattern.search(normalized) for pattern in _GOOGLE_NON_CHAT_PATTERNS)
 
 
 class GoogleProvider:
@@ -54,11 +88,6 @@ class GoogleProvider:
                     raise ProviderError(
                         "protocol", "The provider returned an unexpected model list."
                     )
-                methods = item.get("supportedGenerationMethods")
-                if not isinstance(methods, list) or not any(
-                    isinstance(method, str) and method == "generateContent" for method in methods
-                ):
-                    continue
                 model_id = raw_name.removeprefix("models/")
                 if not model_id:
                     raise ProviderError(
@@ -67,6 +96,13 @@ class GoogleProvider:
                 name = item.get("displayName")
                 if not isinstance(name, str) or not name:
                     name = model_id
+                methods = item.get("supportedGenerationMethods")
+                if not isinstance(methods, list) or not any(
+                    isinstance(method, str) and method == "generateContent" for method in methods
+                ):
+                    continue
+                if not _is_google_chat_model(model_id, name):
+                    continue
                 models.append(
                     ModelInfo(
                         id=model_id,
@@ -82,7 +118,7 @@ class GoogleProvider:
                 raise ProviderError("protocol", "The provider returned an unexpected model list.")
             seen_tokens.add(next_token)
             params = {"pageSize": GOOGLE_PAGE_SIZE, "pageToken": next_token}
-        return dedupe_models(models)
+        return sort_models(models)
 
     async def complete(self, api_key: str, request: CompletionRequest) -> Completion:
         contents: list[dict[str, Any]] = []

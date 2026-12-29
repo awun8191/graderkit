@@ -7,7 +7,7 @@ from graderkit.providers.base import (
     ProviderError,
 )
 from graderkit.providers.http import request_json
-from graderkit.providers.normalize import dedupe_models
+from graderkit.providers.normalize import sort_models
 from graderkit.providers.parsing import int_or_none
 
 ANTHROPIC_VERSION = "2023-06-01"
@@ -82,7 +82,7 @@ class AnthropicProvider:
                 raise ProviderError("protocol", "The provider returned an unexpected model list.")
             seen_cursors.add(cursor)
             params = {"limit": ANTHROPIC_PAGE_LIMIT, "after_id": cursor}
-        return dedupe_models(models)
+        return sort_models(models)
 
     async def complete(self, api_key: str, request: CompletionRequest) -> Completion:
         system_parts: list[str] = []

@@ -112,6 +112,10 @@ async def test_openai_filters_non_chat_models_and_sorts(providers):
             {"id": "dall-e-3"},
             {"id": "gpt-image-1"},
             {"id": "omni-moderation-latest"},
+            {"id": "gpt-live-1.1"},
+            {"id": "gpt-live-1.2"},
+            {"id": "gpt-5.3-codex"},
+            {"id": "gpt-audio-1.5"},
             {"id": "gpt-4o"},
         ]
     }
@@ -121,7 +125,11 @@ async def test_openai_filters_non_chat_models_and_sorts(providers):
         )
         models = await providers["openai"].list_models(KEY)
 
-    assert [model.id for model in models] == ["gpt-4o", "gpt-4o-mini"]
+    assert [model.id for model in models] == [
+        "gpt-4o",
+        "gpt-4o-mini",
+        "gpt-audio-1.5",
+    ]
 
 
 async def test_openai_models_follow_pagination(providers):
@@ -244,6 +252,69 @@ async def test_openrouter_filters_chat_models_from_capability_fields(providers):
     assert gpt4o.output_price == 10.0
 
 
+async def test_openrouter_keeps_models_that_serve_chat_endpoint(providers):
+    payload = {
+        "data": [
+            {
+                "id": "openai/gpt-audio",
+                "architecture": {
+                    "modality": "text+audio->text+audio",
+                    "output_modalities": ["text", "audio"],
+                },
+                "endpoints": ["/api/v1/chat/completions"],
+            },
+            {
+                "id": "openrouter/auto",
+                "architecture": {
+                    "modality": "text+image+file+audio+video->text+image",
+                    "output_modalities": ["text", "image"],
+                },
+                "endpoints": ["/api/v1/chat/completions"],
+            },
+            {
+                "id": "google/lyria-4",
+                "architecture": {
+                    "modality": "text+image->text+audio",
+                    "output_modalities": ["text", "audio"],
+                },
+                "endpoints": ["/api/v1/chat/completions"],
+            },
+            {
+                "id": "google/gemini-3-pro-image",
+                "architecture": {
+                    "modality": "text+image->text+image",
+                    "output_modalities": ["text", "image"],
+                },
+                "endpoints": ["/api/v1/images"],
+            },
+            {
+                "id": "acme/audio-chat",
+                "architecture": {
+                    "modality": "text+audio->text+audio",
+                    "output_modalities": ["text", "audio"],
+                },
+            },
+            {
+                "id": "acme/supported-chat",
+                "supported_parameters": ["max_tokens", "temperature"],
+            },
+        ]
+    }
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=httpx.Response(200, json=payload)
+        )
+        models = await providers["openrouter"].list_models(KEY)
+
+    assert [model.id for model in models] == [
+        "acme/audio-chat",
+        "acme/supported-chat",
+        "google/lyria-4",
+        "openai/gpt-audio",
+        "openrouter/auto",
+    ]
+
+
 async def test_openrouter_models_follow_total_count_pagination(providers):
     with respx.mock(assert_all_called=False) as mock:
         route = mock.get("https://openrouter.ai/api/v1/models").mock(
@@ -273,6 +344,45 @@ async def test_openrouter_models_follow_total_count_pagination(providers):
                             }
                         ],
                         "total_count": 2,
+                        "links": {},
+                    },
+                ),
+            ]
+        )
+        models = await providers["openrouter"].list_models(KEY)
+
+    assert route.call_count == 2
+    assert "offset" not in route.calls[0].request.url.params
+    assert route.calls[1].request.url.params["offset"] == "1"
+    assert route.calls[1].request.url.params["limit"] == "1"
+    assert [model.id for model in models] == ["openai/gpt-a", "openai/gpt-b"]
+
+
+async def test_openrouter_follows_links_next_without_total_count(providers):
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get("https://openrouter.ai/api/v1/models").mock(
+            side_effect=[
+                httpx.Response(
+                    200,
+                    json={
+                        "data": [
+                            {
+                                "id": "openai/gpt-b",
+                                "architecture": {"output_modalities": ["text"]},
+                            }
+                        ],
+                        "links": {"next": "/api/v1/models?offset=1&limit=1"},
+                    },
+                ),
+                httpx.Response(
+                    200,
+                    json={
+                        "data": [
+                            {
+                                "id": "openai/gpt-a",
+                                "architecture": {"output_modalities": ["text"]},
+                            }
+                        ],
                         "links": {},
                     },
                 ),
@@ -380,8 +490,8 @@ async def test_anthropic_list_models(providers):
     assert request.url.params["limit"] == "1000"
     assert "after_id" not in request.url.params
     assert models == [
-        ModelInfo(id="claude-test", name="Claude Test", context_window=200000),
         ModelInfo(id="claude-other", name="claude-other"),
+        ModelInfo(id="claude-test", name="Claude Test", context_window=200000),
     ]
 
 
@@ -545,6 +655,109 @@ async def test_google_list_models_paginates_and_filters_to_generate_content(prov
         "gemini-2.5-flash",
         "gemini-2.5-flash-lite",
     ]
+
+
+async def test_google_filters_generate_content_media_audio_and_live_models(providers):
+    payload = {
+        "models": [
+            {
+                "name": "models/gemini-3.8-flash",
+                "displayName": "Gemini 3.8 Flash",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-3.8-flash-tts",
+                "displayName": "Gemini 3.8 Flash TTS",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-nano-banana-3",
+                "displayName": "Nano Banana 3",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/lyria-4",
+                "displayName": "Lyria 4",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-transcribe-1",
+                "displayName": "Gemini Transcribe 1",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-3.8-live",
+                "displayName": "Gemini 3.8 Live",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-2.5-flash-image",
+                "displayName": "Gemini 2.5 Flash Image",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-3.8-flash-lite",
+                "displayName": "Gemini 3.8 Flash-Lite TTS",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-2.5-flash",
+                "displayName": "Gemini 2.5 Flash",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+        ]
+    }
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get("https://generativelanguage.googleapis.com/v1beta/models").mock(
+            return_value=httpx.Response(200, json=payload)
+        )
+        models = await providers["google"].list_models(KEY)
+
+    assert [model.id for model in models] == ["gemini-2.5-flash", "gemini-3.8-flash"]
+
+
+async def test_anthropic_sorts_and_dedupes_models(providers):
+    payload = {
+        "data": [
+            {"id": "claude-z"},
+            {"id": "claude-a"},
+            {"id": "claude-z", "display_name": "Duplicate"},
+        ]
+    }
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get("https://api.anthropic.com/v1/models").mock(
+            return_value=httpx.Response(200, json=payload)
+        )
+        models = await providers["anthropic"].list_models(KEY)
+
+    assert [model.id for model in models] == ["claude-a", "claude-z"]
+
+
+async def test_google_sorts_and_dedupes_models(providers):
+    payload = {
+        "models": [
+            {
+                "name": "models/gemini-z",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-a",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-z",
+                "displayName": "Duplicate",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+        ]
+    }
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get("https://generativelanguage.googleapis.com/v1beta/models").mock(
+            return_value=httpx.Response(200, json=payload)
+        )
+        models = await providers["google"].list_models(KEY)
+
+    assert [model.id for model in models] == ["gemini-a", "gemini-z"]
 
 
 @pytest.mark.parametrize(
@@ -792,6 +1005,32 @@ async def test_network_timeout_maps_to_retryable_unavailable(providers, monkeypa
     assert exc_info.value.kind == "unavailable"
     assert exc_info.value.retryable is True
     assert route.call_count == 3
+
+
+async def test_huge_json_number_does_not_crash(providers):
+    raw = (
+        b'{"data":[{"id":"gpt-a","context_length":1e400,'
+        b'"pricing":{"prompt":1e400,"completion":"0"}}]}'
+    )
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get("https://api.openai.com/v1/models").mock(
+            return_value=httpx.Response(
+                200,
+                content=raw,
+                headers={"content-type": "application/json"},
+            )
+        )
+        models = await providers["openai"].list_models(KEY)
+
+    assert models == [
+        ModelInfo(
+            id="gpt-a",
+            name="gpt-a",
+            context_window=None,
+            input_price=None,
+            output_price=0.0,
+        )
+    ]
 
 
 async def test_invalid_json_and_shape_are_protocol(providers):

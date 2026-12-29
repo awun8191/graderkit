@@ -242,15 +242,22 @@ Rules:
   no static fallback list. Only chat-capable models are returned, IDs are
   deduplicated and the result is deterministic.
 - Pagination is followed until complete: OpenAI uses `after` with `last_id`
-  and `has_more`; OpenRouter uses `offset`/`limit` with `total_count`;
-  Anthropic uses `limit=1000`, `after_id`, `has_more` and `last_id`; Google
-  uses `pageSize=1000`, `pageToken` and `nextPageToken`.
+  and `has_more`; OpenRouter uses `offset`/`limit` with `total_count`, then
+  `links.next` query parameters when `total_count` is absent; Anthropic uses
+  `limit=1000`, `after_id`, `has_more` and `last_id`; Google uses
+  `pageSize=1000`, `pageToken` and `nextPageToken`.
 - Non-chat models are skipped where the payload identifies them. Google
-  requires `generateContent` in `supportedGenerationMethods`. OpenRouter
-  requires text output and `/api/v1/chat/completions` when those fields are
-  present. OpenAI, OpenRouter and Xiaomi also exclude known non-chat model
-  families by ID when capability fields are absent.
-- OpenAI-compatible model lists are sorted by ID.
+  requires `generateContent` in `supportedGenerationMethods`; because the
+  Google Model has no modality field, it also uses `name` ID and
+  `displayName` markers to exclude TTS, transcription, image/Nano Banana,
+  Lyria music, Veo/video, Live/native-audio, embeddings, robotics,
+  computer-use, deep-research and AQA products. OpenRouter treats
+  `/api/v1/chat/completions` in `endpoints` as authoritative, otherwise
+  checks `architecture.output_modalities`/`modality` for text output, then
+  `supported_parameters` for chat parameters, then the ID fallback. OpenAI
+  excludes known non-chat families plus Live and Codex models that do not
+  support Chat Completions. Xiaomi excludes known audio-only IDs.
+- Every provider's model list is deduplicated and sorted by ID.
 - The model list is cached in memory for each key for 10 minutes.
   `refresh=true` bypasses the cache and replaces it with the fresh list.
 - The decrypted key is a local variable for one call. It is never put in a
