@@ -37,17 +37,22 @@ export function Dialog({
     if (!dialog) {
       return;
     }
+    const opener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) {
       dialog.showModal();
     }
     if (initialFocusSelector) {
-      dialog.querySelector<HTMLElement>(initialFocusSelector)?.focus({
-        preventScroll: true,
-      });
+      dialog
+        .querySelector<HTMLElement>(initialFocusSelector)
+        ?.focus({ preventScroll: true });
     }
     return () => {
       if (dialog.open) {
         dialog.close();
+      }
+      if (opener?.isConnected) {
+        opener.focus({ preventScroll: true });
       }
     };
   }, [initialFocusSelector, open]);
@@ -63,6 +68,7 @@ export function Dialog({
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }}
       onClick={(event) => {
@@ -71,18 +77,24 @@ export function Dialog({
         }
       }}
       className={cx(
-        "gk-layer m-auto w-[calc(100vw-32px)] max-w-[480px] rounded-lg p-0",
+        "gk-layer m-auto max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] max-w-[520px] rounded-[24px] p-0",
         className,
       )}
     >
-      <div className="p-6">
+      <div className="p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 id={titleId} className="text-[20px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">
+          <div className="min-w-0">
+            <h2
+              id={titleId}
+              className="text-[22px] font-bold leading-[1.2] tracking-[-0.025em] text-ink"
+            >
               {title}
             </h2>
             {description ? (
-              <p id={descriptionId} className="mt-2 text-[13px] leading-[1.5] text-ink-soft">
+              <p
+                id={descriptionId}
+                className="mt-2 text-[13.5px] leading-[1.5] text-muted"
+              >
                 {description}
               </p>
             ) : null}
@@ -91,13 +103,15 @@ export function Dialog({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="-mr-1 -mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors duration-150 ease-ui hover:bg-ink-hover hover:text-ink max-md:size-11"
+            className="-mr-1.5 -mt-1.5 inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-muted transition-colors duration-150 ease-ui hover:bg-ink-hover hover:text-ink max-md:size-11"
           >
-            <XIcon size={16} />
+            <XIcon size={17} />
           </button>
         </div>
         {children ? <div className="mt-5">{children}</div> : null}
-        {footer ? <div className="mt-6 flex flex-wrap items-center gap-2">{footer}</div> : null}
+        {footer ? (
+          <div className="mt-6 flex flex-wrap items-center gap-2">{footer}</div>
+        ) : null}
       </div>
     </dialog>
   );

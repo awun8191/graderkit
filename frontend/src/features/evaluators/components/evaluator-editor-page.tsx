@@ -5,14 +5,24 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 
-import { PageHeader, PageLoading, SectionHeading } from "@/components/app/page-header";
+import {
+  MissingResource,
+  PageHeader,
+  PageLoading,
+} from "@/components/app/page-header";
 import { TopbarAction } from "@/components/app/topbar-action";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible } from "@/components/ui/collapsible";
 import { ErrorState } from "@/components/ui/error-state";
-import { Field, Input, Textarea, describedBy } from "@/components/ui/form-controls";
-import { TrashIcon } from "@/components/ui/icons";
+import {
+  Field,
+  FormError,
+  Input,
+  Textarea,
+  describedBy,
+} from "@/components/ui/form-controls";
+import { PlusIcon, TrashIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/toast";
 import {
   ApiError,
@@ -26,7 +36,11 @@ import { padNumber } from "@/lib/format";
 import { useProject, useUpdateProject } from "@/features/projects/queries";
 
 import { useEvaluator, useUpdateEvaluator } from "../queries";
-import { emptyLevel, evaluatorFormSchema, type EvaluatorFormValues } from "../schemas";
+import {
+  emptyLevel,
+  evaluatorFormSchema,
+  type EvaluatorFormValues,
+} from "../schemas";
 
 function EvaluatorEditorForm({
   projectId,
@@ -94,7 +108,9 @@ function EvaluatorEditorForm({
             description: level.description.trim(),
           })),
         },
-        prompt_template: values.prompt_template.trim() ? values.prompt_template : null,
+        prompt_template: values.prompt_template.trim()
+          ? values.prompt_template
+          : null,
       });
       const isDefault = Boolean(values.is_default);
       if (isDefault && project.default_evaluator_id !== evaluator.id) {
@@ -143,7 +159,7 @@ function EvaluatorEditorForm({
   const headerActions = (
     <>
       <Button type="submit" form="evaluator-form" variant="primary" pending={pending}>
-        Save
+        Save changes
       </Button>
       <Link
         href={`/projects/${projectId}/evaluators`}
@@ -156,12 +172,12 @@ function EvaluatorEditorForm({
   );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <TopbarAction>{headerActions}</TopbarAction>
       <PageHeader
-        kicker={`Project / ${padNumber(projectId, 2)} / Evaluators / ${padNumber(evaluator.id, 2)}`}
+        kicker={`Project ${padNumber(projectId)} / Evaluators`}
         title={evaluator.name}
-        description="Editing does not change old runs."
+        description="Changes apply to future runs. Old runs keep the rubric they were scored with."
         actions={headerActions}
       />
 
@@ -169,63 +185,78 @@ function EvaluatorEditorForm({
         id="evaluator-form"
         onSubmit={onSubmit}
         noValidate
-        className="flex max-w-[720px] flex-col gap-6"
+        className="flex w-full max-w-[840px] flex-col gap-4"
       >
-        <Field id="evaluator-name" label="Name" error={errors.name?.message}>
-          <Input
-            id="evaluator-name"
-            invalid={Boolean(errors.name)}
-            {...describedBy("evaluator-name", undefined, errors.name?.message)}
-            {...register("name")}
-          />
-        </Field>
-
-        <Field
-          id="evaluator-kind"
-          label="Kind"
-          helper="Only instruction alignment is available in v0.1."
-        >
-          <Input id="evaluator-kind" value="Instruction alignment" readOnly disabled />
-        </Field>
-
-        <div className="border border-hairline bg-plate p-4">
-          <p className="text-[13px] font-medium leading-[1.3] text-ink">
-            System instructions
-          </p>
-          <p className="mt-1 text-[13px] leading-[1.5] text-ink-soft">
-            The judge uses the project prompt or the case prompt. This evaluator does not
-            store a system prompt.
-          </p>
-        </div>
-
-        <section className="flex flex-col gap-4">
-          <SectionHeading
-            kicker="Rubric"
-            title="Levels"
-            description="Add 2 to 7 levels. Use a score from 0 to 1 with two decimals. Each label and score must be unique."
-          />
-          {levelsError ? (
-            <p role="alert" className="border border-danger bg-danger-soft px-3 py-2 text-[12px] leading-[1.5] text-danger">
-              {levelsError}
+        <section className="gk-panel flex flex-col gap-4 p-5 sm:p-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="evaluator-name" label="Name" error={errors.name?.message}>
+              <Input
+                id="evaluator-name"
+                invalid={Boolean(errors.name)}
+                {...describedBy("evaluator-name", undefined, errors.name?.message)}
+                {...register("name")}
+              />
+            </Field>
+            <Field
+              id="evaluator-kind"
+              label="Type"
+              helper="Only instruction alignment is available in this release."
+            >
+              <Input
+                id="evaluator-kind"
+                value="Instruction alignment"
+                readOnly
+                disabled
+              />
+            </Field>
+          </div>
+          <div className="rounded-[14px] bg-plate px-4 py-3.5">
+            <p className="text-[13px] font-semibold leading-[1.4] text-ink">
+              System instructions come from the project
             </p>
-          ) : null}
+            <p className="mt-1 text-[13px] leading-[1.5] text-muted">
+              The judge uses the project prompt, or the case prompt when a case
+              overrides it. This evaluator stores only the rubric and its optional
+              custom prompt.
+            </p>
+          </div>
+        </section>
+
+        <section className="gk-panel flex flex-col gap-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-[18px] font-bold leading-[1.25] tracking-[-0.02em] text-ink">
+                Rubric levels
+              </h2>
+              <p className="mt-1 max-w-[60ch] text-[13.5px] leading-[1.5] text-muted">
+                Add 2 to 7 levels. Scores go from 0 to 1 with two decimals. Labels
+                and scores must each be unique.
+              </p>
+            </div>
+            <span className="gk-tabular shrink-0 rounded-[9px] bg-mark-soft px-2.5 py-1 text-[12px] font-semibold text-mark-ink">
+              {fields.length} of 7 levels
+            </span>
+          </div>
+
+          {levelsError ? <FormError>{levelsError}</FormError> : null}
+
           <div className="flex flex-col gap-3">
             {fields.map((field, index) => {
               const labelError = errors.rubric?.levels?.[index]?.label?.message;
               const scoreError = errors.rubric?.levels?.[index]?.score?.message;
-              const descriptionError = errors.rubric?.levels?.[index]?.description?.message;
+              const descriptionError =
+                errors.rubric?.levels?.[index]?.description?.message;
               return (
                 <div
                   key={field.id}
-                  className="flex flex-col gap-3 border border-hairline bg-surface p-4"
+                  className="flex flex-col gap-3 rounded-[16px] border border-hairline bg-plate/50 p-4"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <p className="font-mono text-[10px] uppercase leading-[1.4] tracking-[0.14em] text-muted">
+                    <p className="gk-tabular text-[12.5px] font-semibold leading-[1.4] text-muted">
                       Level {padNumber(index + 1)}
                     </p>
-                    <Button
-                      variant="danger"
-                      size="small"
+                    <button
+                      type="button"
                       disabled={fields.length <= 2}
                       title={
                         fields.length <= 2
@@ -233,21 +264,22 @@ function EvaluatorEditorForm({
                           : "Delete this level."
                       }
                       onClick={() => remove(index)}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-semibold text-danger transition-colors duration-150 ease-ui hover:bg-danger-soft disabled:pointer-events-none disabled:text-muted max-md:min-h-11"
                     >
-                      <TrashIcon size={13} />
-                      Delete
-                    </Button>
+                      <TrashIcon size={14} />
+                      Delete level
+                    </button>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
-                    <Field
-                      id={`level-label-${index}`}
-                      label="Label"
-                      error={labelError}
-                    >
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_150px]">
+                    <Field id={`level-label-${index}`} label="Label" error={labelError}>
                       <Input
                         id={`level-label-${index}`}
                         invalid={Boolean(labelError)}
-                        {...describedBy(`level-label-${index}`, undefined, labelError)}
+                        {...describedBy(
+                          `level-label-${index}`,
+                          undefined,
+                          labelError,
+                        )}
                         {...register(`rubric.levels.${index}.label`)}
                       />
                     </Field>
@@ -262,8 +294,13 @@ function EvaluatorEditorForm({
                         step="0.01"
                         min={0}
                         max={1}
+                        inputMode="decimal"
                         invalid={Boolean(scoreError)}
-                        {...describedBy(`level-score-${index}`, undefined, scoreError)}
+                        {...describedBy(
+                          `level-score-${index}`,
+                          undefined,
+                          scoreError,
+                        )}
                         {...register(`rubric.levels.${index}.score`)}
                       />
                     </Field>
@@ -289,60 +326,61 @@ function EvaluatorEditorForm({
               );
             })}
           </div>
-          <div className="flex items-center gap-3">
+
+          <div>
             <Button
               variant="secondary"
-              size="small"
               disabled={fields.length >= 7}
-              onClick={() => append(emptyLevel())}
+              onClick={() =>
+                append({ ...emptyLevel(), score: "", description: "" })
+              }
             >
+              <PlusIcon size={15} />
               Add level
             </Button>
-            <span className="gk-tabular font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
-              {fields.length} / 7 levels
-            </span>
           </div>
         </section>
 
-        <Collapsible
-          title="Advanced"
-          defaultOpen={Boolean(evaluator.prompt_template)}
-        >
-          <div className="p-4">
-            <Field
-              id="evaluator-prompt"
-              label="Custom judge prompt"
-              optional
-              helper="Available placeholders: {{system_instructions}}, {{question}}, {{ai_response}} and {{rubric}}."
-              error={errors.prompt_template?.message}
-            >
-              <Textarea
+        <section className="gk-panel flex flex-col gap-4 p-5 sm:p-6">
+          <Collapsible
+            title="Advanced: custom judge prompt"
+            defaultOpen={Boolean(evaluator.prompt_template)}
+            className="border-0"
+          >
+            <div className="pt-4">
+              <Field
                 id="evaluator-prompt"
-                rows={10}
-                mono
-                invalid={Boolean(errors.prompt_template)}
-                {...describedBy(
-                  "evaluator-prompt",
-                  "Available placeholders: {{system_instructions}}, {{question}}, {{ai_response}} and {{rubric}}.",
-                  errors.prompt_template?.message,
-                )}
-                {...register("prompt_template")}
-              />
-            </Field>
+                label="Custom judge prompt"
+                optional
+                helper="Available placeholders: {{system_instructions}}, {{question}}, {{ai_response}} and {{rubric}}."
+                error={errors.prompt_template?.message}
+              >
+                <Textarea
+                  id="evaluator-prompt"
+                  rows={10}
+                  mono
+                  invalid={Boolean(errors.prompt_template)}
+                  {...describedBy(
+                    "evaluator-prompt",
+                    "Available placeholders: {{system_instructions}}, {{question}}, {{ai_response}} and {{rubric}}.",
+                    errors.prompt_template?.message,
+                  )}
+                  {...register("prompt_template")}
+                />
+              </Field>
+            </div>
+          </Collapsible>
+
+          <div className="border-t border-hairline pt-4">
+            <Checkbox
+              id="evaluator-default"
+              label="Use this evaluator as the default for new runs in this project"
+              {...register("is_default")}
+            />
           </div>
-        </Collapsible>
 
-        <Checkbox
-          id="evaluator-default"
-          label="Mark as the default evaluator for this project"
-          {...register("is_default")}
-        />
-
-        {serverError ? (
-          <p role="alert" className="border border-danger bg-danger-soft px-3 py-2 text-[12px] leading-[1.5] text-danger">
-            {serverError}
-          </p>
-        ) : null}
+          {serverError ? <FormError>{serverError}</FormError> : null}
+        </section>
       </form>
     </div>
   );
@@ -367,34 +405,25 @@ export function EvaluatorEditorPage({
     (projectQuery.isError && isNotFound(projectQuery.error))
   ) {
     return (
-      <div className="flex flex-col gap-8">
-        <div className="border-b border-hairline pb-6">
-          <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.14em] text-accent">
-            Not found
-          </p>
-          <h1 className="mt-2 text-[32px] font-bold leading-[1.05] tracking-[-0.02em] text-ink">
-            This evaluator does not exist.
-          </h1>
-          <p className="mt-2 text-[15px] leading-[1.6] text-ink-soft">
-            Check the evaluator ID or return to the evaluator list.
-          </p>
-        </div>
-        <div>
-          <Link
-            href={`/projects/${projectId}/evaluators`}
-            className={buttonClasses({ variant: "primary" })}
-          >
-            Back to evaluators
-          </Link>
-        </div>
-      </div>
+      <MissingResource
+        kicker="Not found"
+        title="This evaluator does not exist."
+        description="Check the evaluator ID or return to the evaluator list."
+        href={`/projects/${projectId}/evaluators`}
+        linkLabel="Back to evaluators"
+      />
     );
   }
 
-  if (evaluatorQuery.isError || projectQuery.isError || !evaluatorQuery.data || !projectQuery.data) {
+  if (
+    evaluatorQuery.isError ||
+    projectQuery.isError ||
+    !evaluatorQuery.data ||
+    !projectQuery.data
+  ) {
     const error = evaluatorQuery.error ?? projectQuery.error;
     return (
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         <PageHeader kicker="Evaluator" title="Evaluator" />
         <ErrorState
           message={describeError(error)}
@@ -416,4 +445,3 @@ export function EvaluatorEditorPage({
     />
   );
 }
-

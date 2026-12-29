@@ -1,24 +1,26 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { PageHeader, PageLoading, SectionHeading } from "@/components/app/page-header";
+import { PageHeader, PageLoading } from "@/components/app/page-header";
 import { TopbarAction } from "@/components/app/topbar-action";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import {
   Field,
+  FormError,
   Input,
   Select,
   describedBy,
 } from "@/components/ui/form-controls";
-import { MoreHorizontalIcon, SearchIcon } from "@/components/ui/icons";
-import { Notice } from "@/components/ui/notice";
+import { KeyIcon, LockIcon, MoreHorizontalIcon, PlusIcon } from "@/components/ui/icons";
+import { SearchInput } from "@/components/ui/search-input";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -61,29 +63,29 @@ function LastTestCell({
   if (result) {
     if (result.ok) {
       return (
-        <span className="gk-tabular inline-block font-mono text-[12px] leading-[1.4] text-success">
-          OK / {result.model_count} MODELS / {result.latency_ms} MS
+        <span className="gk-tabular inline-block text-[12.5px] font-semibold leading-[1.45] text-success">
+          Passed · {result.model_count} models · {result.latency_ms} ms
         </span>
       );
     }
     return (
-      <span className="inline-block max-w-[280px] text-[12px] leading-[1.45] text-danger">
+      <span className="inline-block max-w-[280px] text-[12.5px] leading-[1.45] text-danger">
         {result.error ?? "The key test failed. Check the key and test it again."}
       </span>
     );
   }
   if (!keyItem.last_tested_at) {
-    return <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Not tested</span>;
+    return <span className="text-[12.5px] font-medium text-muted">Not tested</span>;
   }
   return (
     <span className="flex flex-col gap-0.5">
-      <span className="gk-tabular font-mono text-[11px] leading-[1.4] text-muted">
+      <span className="gk-tabular text-[12px] leading-[1.4] text-muted">
         {formatDateTime(keyItem.last_tested_at)}
       </span>
       {keyItem.last_test_ok ? (
-        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-success">Passed</span>
+        <span className="text-[12.5px] font-semibold text-success">Passed</span>
       ) : (
-        <span className="text-[12px] leading-[1.4] text-danger">
+        <span className="text-[12.5px] leading-[1.4] text-danger">
           {keyItem.last_error ?? "The test failed."}
         </span>
       )}
@@ -158,11 +160,7 @@ function AddKeyDialog({
       description="Store one provider key in the encrypted vault."
     >
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        <Field
-          id="key-provider"
-          label="Provider"
-          error={errors.provider?.message}
-        >
+        <Field id="key-provider" label="Provider" error={errors.provider?.message}>
           <Select
             id="key-provider"
             invalid={Boolean(errors.provider)}
@@ -188,7 +186,11 @@ function AddKeyDialog({
             id="key-label"
             autoComplete="off"
             invalid={Boolean(errors.label)}
-            {...describedBy("key-label", "Use a short name that helps you pick the key in a run.", errors.label?.message)}
+            {...describedBy(
+              "key-label",
+              "Use a short name that helps you pick the key in a run.",
+              errors.label?.message,
+            )}
             {...register("label")}
           />
         </Field>
@@ -203,16 +205,16 @@ function AddKeyDialog({
             type="password"
             autoComplete="off"
             invalid={Boolean(errors.api_key)}
-            {...describedBy("key-value", "GraderKit encrypts the key before it saves it. The key value never returns from the API.", errors.api_key?.message)}
+            {...describedBy(
+              "key-value",
+              "GraderKit encrypts the key before it saves it. The key value never returns from the API.",
+              errors.api_key?.message,
+            )}
             {...register("api_key")}
           />
         </Field>
-        {serverError ? (
-          <p role="alert" className="border border-danger bg-danger-soft px-3 py-2 text-[12px] leading-[1.5] text-danger">
-            {serverError}
-          </p>
-        ) : null}
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        {serverError ? <FormError>{serverError}</FormError> : null}
+        <div className="mt-1 flex flex-wrap items-center gap-2.5">
           <Button type="submit" variant="primary" pending={createKey.isPending}>
             Save key
           </Button>
@@ -282,8 +284,10 @@ function ModelBrowser({ unlocked }: { unlocked: boolean }) {
       header: "Model",
       cell: (model) => (
         <div className="min-w-0">
-          <p className="truncate text-[14px] leading-[1.45] text-ink">{model.name}</p>
-          <p className="gk-tabular truncate font-mono text-[11px] leading-[1.4] text-muted">
+          <p className="truncate text-[13.5px] font-semibold leading-[1.4] text-ink">
+            {model.name}
+          </p>
+          <p className="gk-tabular truncate font-mono text-[11.5px] leading-[1.45] text-muted">
             {model.id}
           </p>
         </div>
@@ -294,7 +298,7 @@ function ModelBrowser({ unlocked }: { unlocked: boolean }) {
       header: "Context",
       align: "right",
       cell: (model) => (
-        <span className="gk-tabular font-mono text-[12px] text-ink">
+        <span className="gk-tabular text-[12.5px] font-medium text-ink-soft">
           {model.context_window ? formatNumber(model.context_window) : "-"}
         </span>
       ),
@@ -304,7 +308,7 @@ function ModelBrowser({ unlocked }: { unlocked: boolean }) {
       header: "Input / 1M",
       align: "right",
       cell: (model) => (
-        <span className="gk-tabular font-mono text-[12px] text-ink">
+        <span className="gk-tabular text-[12.5px] font-medium text-ink-soft">
           {formatPrice(model.input_price)}
         </span>
       ),
@@ -314,127 +318,114 @@ function ModelBrowser({ unlocked }: { unlocked: boolean }) {
       header: "Output / 1M",
       align: "right",
       cell: (model) => (
-        <span className="gk-tabular font-mono text-[12px] text-ink">
+        <span className="gk-tabular text-[12.5px] font-medium text-ink-soft">
           {formatPrice(model.output_price)}
         </span>
       ),
     },
   ];
 
-  if (keysQuery.isLoading) {
-    return <div className="h-44 border border-hairline bg-plate" aria-hidden="true" />;
-  }
-
-  if (keysQuery.isError) {
-    return (
-      <ErrorState
-        message={describeError(keysQuery.error)}
-        nextStep={errorNextStep(keysQuery.error)}
-        onRetry={() => void keysQuery.refetch()}
-      />
-    );
-  }
-
-  if (keys.length === 0) {
-    return (
-      <EmptyState
-        kicker="No keys yet"
-        message="Add a provider key to read the models that it offers."
-      />
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <Field id="browser-key" label="Stored key" className="w-full sm:max-w-xs">
-          <Select
-            id="browser-key"
-            value={activeKeyId ?? ""}
-            onChange={(event) => {
-              setSelectedKeyId(Number(event.target.value));
-              setQuery("");
-            }}
-          >
-            {keys.map((keyItem) => (
-              <option key={keyItem.id} value={keyItem.id}>
-                {providerLabel(keyItem.provider)} / {keyItem.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
-          <div className="relative w-full sm:max-w-xs">
-            <SearchIcon
-              size={14}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-            />
-            <label htmlFor="browser-search" className="sr-only">
-              Search models
-            </label>
-            <Input
-              id="browser-search"
-              type="search"
-              placeholder="Search models"
-              className="pl-9"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
+    <div className="min-w-0">
+      {keysQuery.isError ? (
+        <ErrorState
+          message={describeError(keysQuery.error)}
+          nextStep={errorNextStep(keysQuery.error)}
+          onRetry={() => void keysQuery.refetch()}
+        />
+      ) : keysQuery.isLoading ? (
+        <div className="gk-shimmer h-36 rounded-[16px]" aria-hidden="true" />
+      ) : keys.length === 0 ? (
+        <EmptyState
+          kicker="No keys yet"
+          message="Add a provider key to read the models that it offers."
+        />
+      ) : (
+        <>
+          <div className="flex flex-col gap-3 pb-4 lg:flex-row lg:items-end lg:justify-between">
+            <Field id="browser-key" label="Stored key" className="w-full sm:max-w-[280px]">
+              <Select
+                id="browser-key"
+                value={activeKeyId ?? ""}
+                onChange={(event) => {
+                  setSelectedKeyId(Number(event.target.value));
+                  setQuery("");
+                }}
+              >
+                {keys.map((keyItem) => (
+                  <option key={keyItem.id} value={keyItem.id}>
+                    {providerLabel(keyItem.provider)} / {keyItem.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
+              <SearchInput
+                id="browser-search"
+                value={query}
+                onChange={setQuery}
+                placeholder="Search models"
+                className="w-full sm:w-[260px]"
+              />
+              <Button
+                variant="secondary"
+                onClick={handleRefresh}
+                pending={refreshing}
+                disabled={!activeKey || !unlocked || modelsQuery.isLoading}
+                aria-label={
+                  activeKey
+                    ? `Refresh models for ${activeKey.label}`
+                    : "Refresh models"
+                }
+              >
+                Refresh
+              </Button>
+            </div>
           </div>
-          <Button
-            variant="secondary"
-            onClick={handleRefresh}
-            pending={refreshing}
-            disabled={!activeKey || !unlocked || modelsQuery.isLoading}
-            aria-label={
-              activeKey
-                ? `Refresh models for ${activeKey.label}`
-                : "Refresh models"
+          {activeKey ? (
+            <p className="pb-3 text-[12.5px] leading-[1.4] text-muted">
+              {providerLabel(activeKey.provider)} live catalog
+              {modelsQuery.data
+                ? ` · ${formatNumber(modelsQuery.data.length)} models`
+                : ""}
+            </p>
+          ) : null}
+          <DataTable
+            embedded
+            data={filtered}
+            columns={columns}
+            rowId={(model) => model.id}
+            caption="Models from the selected provider key"
+            total={filtered.length}
+            page={1}
+            limit={Math.max(100, filtered.length)}
+            pages={1}
+            onPageChange={() => undefined}
+            onLimitChange={() => undefined}
+            loading={modelsQuery.isLoading}
+            error={
+              modelsQuery.isError
+                ? {
+                    message: describeError(modelsQuery.error),
+                    nextStep: errorNextStep(modelsQuery.error),
+                  }
+                : null
             }
-          >
-            Refresh
-          </Button>
-        </div>
-      </div>
-      {activeKey ? (
-        <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
-          {providerLabel(activeKey.provider)} live catalog
-          {modelsQuery.data ? ` / ${modelsQuery.data.length} models` : null}
-        </p>
-      ) : null}
-      <DataTable
-        data={filtered}
-        columns={columns}
-        rowId={(model) => model.id}
-        caption="Models from the selected provider key"
-        total={filtered.length}
-        page={1}
-        limit={Math.max(100, filtered.length)}
-        pages={1}
-        onPageChange={() => undefined}
-        onLimitChange={() => undefined}
-        loading={modelsQuery.isLoading}
-        error={
-          modelsQuery.isError
-            ? {
-                message: describeError(modelsQuery.error),
-                nextStep: errorNextStep(modelsQuery.error),
-              }
-            : null
-        }
-        onRetry={handleRefresh}
-        hidePagination
-        empty={
-          <EmptyState
-            kicker="No models"
-            message={
-              modelsQuery.data && modelsQuery.data.length > 0
-                ? "No model matches this search."
-                : "The provider returned no models for this key."
+            onRetry={handleRefresh}
+            hidePagination
+            empty={
+              <EmptyState
+                kicker="No models"
+                message={
+                  modelsQuery.data && modelsQuery.data.length > 0
+                    ? "No model matches this search."
+                    : "The provider returned no models for this key."
+                }
+              />
             }
           />
-        }
-      />
+        </>
+      )}
     </div>
   );
 }
@@ -502,23 +493,30 @@ export function ProvidersPage() {
       header: "Provider",
       cell: (keyItem) => (
         <div className="min-w-0">
-          <p className="text-[14px] leading-[1.45] text-ink">
+          <p className="text-[13.5px] font-semibold leading-[1.4] text-ink">
             {providerLabel(keyItem.provider)}
           </p>
-          <p className="font-mono text-[11px] leading-[1.4] text-muted">{keyItem.provider}</p>
+          <p className="text-[12px] leading-[1.35] text-muted">{keyItem.provider}</p>
         </div>
       ),
     },
     {
       id: "label",
       header: "Label",
-      cell: (keyItem) => <span className="text-[14px] text-ink">{keyItem.label}</span>,
+      cell: (keyItem) => (
+        <span className="text-[13.5px] font-medium text-ink">{keyItem.label}</span>
+      ),
     },
     {
       id: "hint",
-      header: "Hint",
+      header: "Key hint",
       cell: (keyItem) => (
-        <span className="gk-tabular font-mono text-[12px] text-ink">{keyItem.hint}</span>
+        <span className="gk-tabular inline-flex items-center gap-0.5 rounded-[8px] bg-plate px-2 py-1 font-mono text-[12px] text-ink-soft">
+          <span aria-hidden="true" className="text-muted">
+            ••••
+          </span>
+          <span>{keyItem.hint}</span>
+        </span>
       ),
     },
     {
@@ -569,6 +567,7 @@ export function ProvidersPage() {
     </Button>
   ) : (
     <Button variant="primary" onClick={() => setAddOpen(true)}>
+      <PlusIcon size={15} />
       Add key
     </Button>
   );
@@ -579,8 +578,8 @@ export function ProvidersPage() {
 
   if (vault.isError) {
     return (
-      <div className="flex flex-col gap-8">
-        <PageHeader kicker="Settings" title="Providers" />
+      <div className="flex flex-col gap-6">
+        <PageHeader kicker="Workspace" title="Providers" />
         <ErrorState
           message="The vault status did not load."
           nextStep="Check the API service and try again."
@@ -591,73 +590,82 @@ export function ProvidersPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <TopbarAction>{actionButton}</TopbarAction>
       <PageHeader
-        kicker="Settings"
+        kicker="Workspace"
         title="Providers"
-        description="Store provider keys in the encrypted vault. Browse the models that each key offers."
+        description="Store provider keys in the encrypted vault and browse the live models each key offers."
         actions={actionButton}
       />
 
       {!unlocked ? (
-        <>
-          <section className="flex flex-col gap-4">
-            <SectionHeading
-              kicker="Section 01"
-              title="API keys"
-              description="GraderKit stores keys as ciphertext. The key value never returns from the API."
-            />
-            <Notice
-              title={initialized ? "The vault is locked." : "The vault is not set up."}
-              action={
-                <Button
-                  variant="primary"
-                  size="small"
-                  onClick={initialized ? vault.openUnlock : vault.openSetup}
-                >
-                  {initialized ? "Unlock" : "Set up vault"}
-                </Button>
-              }
-            >
+        <section className="gk-panel flex flex-col gap-5 p-6 sm:flex-row sm:p-8">
+          <span
+            aria-hidden="true"
+            className="grid size-14 shrink-0 place-items-center rounded-[18px] bg-shell text-mark"
+          >
+            <LockIcon size={26} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[23px] font-bold leading-[1.2] tracking-[-0.025em] text-ink sm:text-[26px]">
               {initialized
-                ? "Unlock the vault to add keys, test keys and read models."
-                : "Set up the vault to add keys, test keys and read models."}
-            </Notice>
-          </section>
-          <section className="flex flex-col gap-4">
-            <SectionHeading
-              kicker="Section 02"
-              title="Model browser"
-              description="Read the model list for a stored key."
-            />
-            <Notice
-              title={initialized ? "The vault is locked." : "The vault is not set up."}
-              action={
-                <Button
-                  variant="primary"
-                  size="small"
-                  onClick={initialized ? vault.openUnlock : vault.openSetup}
-                >
-                  {initialized ? "Unlock" : "Set up vault"}
-                </Button>
-              }
-            >
+                ? "The vault is locked."
+                : "The vault is not set up yet."}
+            </h2>
+            <p className="mt-2 max-w-[58ch] text-[14px] leading-[1.55] text-muted">
               {initialized
-                ? "Unlock the vault to read the model list for each key."
-                : "Set up the vault to read the model list for each key."}
-            </Notice>
-          </section>
-        </>
+                ? "Enter your passphrase once to load the stored provider keys, test them and read their live model lists."
+                : "Choose a passphrase to protect your provider keys. GraderKit encrypts them with AES-256-GCM before they reach the database."}
+            </p>
+            <ul className="mt-5 grid gap-2.5 text-[13.5px] leading-[1.45] text-ink-soft sm:grid-cols-2">
+              {[
+                "Add and test provider keys",
+                "Browse live model lists and refresh them",
+                "Pick a default judge model for projects",
+                "Lock the vault again at any time",
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-2.5">
+                  <KeyIcon size={15} className="shrink-0 text-mark-ink" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              <Button
+                variant="primary"
+                onClick={initialized ? vault.openUnlock : vault.openSetup}
+              >
+                {initialized ? "Unlock the vault" : "Set up the vault"}
+              </Button>
+              <Link href="/projects" className={buttonClasses({ variant: "secondary" })}>
+                Back to projects
+              </Link>
+            </div>
+          </div>
+        </section>
       ) : (
         <>
-          <section className="flex flex-col gap-4">
-            <SectionHeading
-              kicker="Section 01"
-              title="API keys"
-              description="GraderKit stores keys as ciphertext. The key value never returns from the API."
-            />
+          <section className="gk-panel overflow-hidden">
+            <div className="flex flex-wrap items-end justify-between gap-3 p-5 pb-4 sm:px-6 sm:pt-6">
+              <div>
+                <h2 className="text-[18px] font-bold leading-[1.25] tracking-[-0.02em] text-ink">
+                  API keys
+                </h2>
+                <p className="mt-1 max-w-[60ch] text-[13px] leading-[1.5] text-muted">
+                  GraderKit stores keys as ciphertext. Only the last characters come
+                  back to the browser.
+                </p>
+              </div>
+              {keysQuery.data ? (
+                <span className="gk-tabular rounded-[9px] bg-mark-soft px-2.5 py-1 text-[12px] font-semibold text-mark-ink">
+                  {keysQuery.data.length}{" "}
+                  {keysQuery.data.length === 1 ? "key" : "keys"} stored
+                </span>
+              ) : null}
+            </div>
             <DataTable
+              embedded
               data={keysQuery.data ?? []}
               columns={keyColumns}
               rowId={(keyItem) => String(keyItem.id)}
@@ -679,7 +687,8 @@ export function ProvidersPage() {
               }
               onRetry={() => void keysQuery.refetch()}
               hidePagination
-              itemLabel="KEYS"
+              itemLabel="keys"
+              mobilePrimaryColumnId="label"
               empty={
                 <EmptyState
                   kicker="No keys yet"
@@ -694,13 +703,19 @@ export function ProvidersPage() {
             />
           </section>
 
-          <section className="flex flex-col gap-4">
-            <SectionHeading
-              kicker="Section 02"
-              title="Model browser"
-              description="Read the model list for a stored key. The list has the same data as the model picker."
-            />
-            <ModelBrowser unlocked={unlocked} />
+          <section className="gk-panel overflow-hidden">
+            <div className="p-5 pb-0 sm:px-6 sm:pt-6">
+              <h2 className="text-[18px] font-bold leading-[1.25] tracking-[-0.02em] text-ink">
+                Model browser
+              </h2>
+              <p className="mt-1 max-w-[64ch] text-[13px] leading-[1.5] text-muted">
+                Read the model list for a stored key. The list is the same data the
+                judge model picker uses.
+              </p>
+              <div className="mt-4">
+                <ModelBrowser unlocked={unlocked} />
+              </div>
+            </div>
           </section>
         </>
       )}
@@ -717,7 +732,7 @@ export function ProvidersPage() {
             : undefined
         }
       >
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button
             variant="danger"
             pending={deleteKeyMutation.isPending}

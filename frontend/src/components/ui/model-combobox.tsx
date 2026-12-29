@@ -54,35 +54,46 @@ export function ModelCombobox({
 }) {
   const [query, setQuery] = useState("");
   const filtered = useMemo(() => filterModels(models, query), [models, query]);
-  const selectedMissing =
-    loaded &&
-    Boolean(value) &&
-    !models.some((model) => model.id === value);
+  const selected = models.find((model) => model.id === value);
+  const selectedMissing = loaded && Boolean(value) && !selected;
 
   return (
     <div
       className={cx(
-        "rounded-lg border bg-surface",
-        invalid ? "border-danger" : "border-card-border",
+        "overflow-hidden rounded-[14px] border bg-surface transition-colors duration-150 ease-ui",
+        invalid
+          ? "border-danger"
+          : "border-line-strong focus-within:border-ink",
       )}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-hairline px-3 py-2">
+      <div className="flex items-start justify-between gap-3 px-3.5 py-2.5">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
-            Selected
+          <p className="text-[12px] font-semibold leading-[1.4] text-muted">
+            Selected model
           </p>
-          <p className="gk-tabular mt-1 truncate font-mono text-[12px] leading-[1.4] text-ink">
-            {value || "No model is selected"}
+          <p
+            className={cx(
+              "gk-tabular mt-0.5 truncate text-[13px] font-semibold leading-[1.45]",
+              value ? "text-ink" : "font-medium text-muted",
+            )}
+            title={value || undefined}
+          >
+            {selected ? selected.name : value || "No model is selected"}
           </p>
+          {selected && selected.id !== selected.name ? (
+            <p className="gk-tabular truncate font-mono text-[11px] leading-[1.4] text-muted">
+              {selected.id}
+            </p>
+          ) : null}
           {selectedMissing ? (
-            <p className="mt-1 text-[11px] leading-[1.4] text-warning">
-              Not in the current list for this key.
+            <p className="mt-1 text-[12px] font-medium leading-[1.4] text-warning">
+              Saved model. Not in the current list for this key.
             </p>
           ) : null}
         </div>
         {onRefresh ? (
           <Button
-            variant="ghost"
+            variant="secondary"
             size="small"
             onClick={onRefresh}
             pending={refreshing}
@@ -97,19 +108,19 @@ export function ModelCombobox({
         <p
           role={feedback.tone === "danger" ? "alert" : "status"}
           className={cx(
-            "border-b border-hairline px-3 py-2 text-[12px] leading-[1.5]",
+            "border-t border-hairline px-3.5 py-2 text-[12.5px] font-medium leading-[1.5]",
             feedback.tone === "danger"
               ? "bg-danger-soft text-danger"
-              : "bg-plate text-success",
+              : "bg-success-soft text-success",
           )}
         >
           {feedback.message}
         </p>
       ) : null}
-      <div className="relative border-b border-hairline">
+      <div className="relative border-t border-hairline bg-plate/60">
         <SearchIcon
-          size={14}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+          size={15}
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
         />
         <input
           id={id}
@@ -121,30 +132,27 @@ export function ModelCombobox({
           aria-label={placeholder}
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
-          className="h-9 w-full bg-transparent pl-9 pr-3 text-[13px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:text-muted"
+          className="h-10 w-full bg-transparent pl-9 pr-3.5 text-[13.5px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus disabled:cursor-not-allowed disabled:text-muted"
         />
       </div>
       <div
         role="listbox"
         aria-label={groupLabel}
         aria-busy={loading || refreshing || undefined}
-        className="gk-sheet-scroll max-h-[220px] overflow-y-auto p-1"
+        className="gk-sheet-scroll max-h-[232px] overflow-y-auto border-t border-hairline p-1.5"
       >
         {loading ? (
           <div role="status">
             <span className="sr-only">Loading models.</span>
             <div className="flex flex-col gap-2 p-2" aria-hidden="true">
               <Skeleton className="h-3 w-1/3" />
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
             </div>
           </div>
         ) : error ? (
-          <div
-            role="alert"
-            className="flex flex-col items-start gap-2 px-2 py-3"
-          >
-            <p className="text-[12px] leading-[1.5] text-danger">{error}</p>
+          <div role="alert" className="flex flex-col items-start gap-2 px-2 py-3">
+            <p className="text-[12.5px] leading-[1.5] text-danger">{error}</p>
             {onRetry ? (
               <Button
                 variant="secondary"
@@ -157,33 +165,35 @@ export function ModelCombobox({
             ) : null}
           </div>
         ) : filtered.length === 0 ? (
-          <p className="px-2 py-3 text-[12px] leading-[1.5] text-muted">
-            {models.length === 0 ? emptyMessage : "No model matches this search."}
+          <p className="px-2.5 py-3 text-[12.5px] leading-[1.5] text-muted">
+            {models.length === 0
+              ? emptyMessage
+              : "No model matches this search."}
           </p>
         ) : (
           <>
-            <p className="px-2 py-1.5 font-mono text-[10px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
+            <p className="px-2.5 pb-1 pt-1.5 text-[11.5px] font-semibold leading-[1.4] text-muted">
               {groupLabel}
             </p>
             {filtered.map((model) => {
-              const selected = model.id === value;
+              const isSelected = model.id === value;
               return (
                 <button
                   key={model.id}
                   type="button"
                   role="option"
-                  aria-selected={selected}
+                  aria-selected={isSelected}
                   onClick={() => onChange(model.id)}
                   className={cx(
-                    "flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 ease-ui hover:bg-row-hover",
-                    selected ? "bg-tag-bg" : "",
+                    "flex min-h-11 w-full items-center justify-between gap-2 rounded-[10px] px-2.5 py-1.5 text-left transition-colors duration-150 ease-ui hover:bg-row-hover",
+                    isSelected ? "bg-mark-soft" : "",
                   )}
                 >
                   <span className="min-w-0">
                     <span
                       className={cx(
-                        "block truncate text-[13px] leading-[1.4]",
-                        selected ? "text-accent-deep" : "text-ink",
+                        "block truncate text-[13.5px] font-medium leading-[1.4]",
+                        isSelected ? "text-accent" : "text-ink",
                       )}
                     >
                       {model.name}
@@ -192,8 +202,8 @@ export function ModelCombobox({
                       {model.id}
                     </span>
                   </span>
-                  {selected ? (
-                    <CheckIcon size={14} className="shrink-0 text-accent" />
+                  {isSelected ? (
+                    <CheckIcon size={15} className="shrink-0 text-accent" />
                   ) : null}
                 </button>
               );

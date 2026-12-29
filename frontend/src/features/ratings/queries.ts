@@ -9,11 +9,17 @@ import { queryKeys } from "@/lib/query-keys";
 
 import { createRating, deleteRating, listRatings, type RatingCreateInput } from "./api";
 
-export function useRatings(caseId: number | null) {
+export function useRatings(
+  caseId: number | null,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: queryKeys.ratings(caseId ?? 0),
     queryFn: () => listRatings(caseId as number),
-    enabled: Boolean(caseId),
+    enabled: Boolean(caseId) && (options?.enabled ?? true),
+    // Keep a recorded failure available to new observers instead of
+    // refetching on every mount. The Retry buttons still call refetch.
+    retryOnMount: false,
   });
 }
 
@@ -32,8 +38,17 @@ export function useCreateRating(caseId: number) {
   return useMutation({
     mutationFn: (input: RatingCreateInput) => createRating(caseId, input),
     onMutate: async (input) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.ratings(caseId) });
-      const previous = queryClient.getQueryData<Rating[]>(queryKeys.ratings(caseId));
+      const key = queryKeys.ratings(caseId);
+      const state = queryClient.getQueryState(key);
+      // Only show an optimistic rating when the list has already loaded once.
+      // If the ratings route is missing or failing, writing an optimistic
+      // array would turn the shared probe into a success and start a request
+      // for every visible row after a failed save.
+      if (state?.status !== "success") {
+        return { previous: undefined };
+      }
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<Rating[]>(key) ?? [];
       const optimistic: Rating = {
         id: -Date.now(),
         case_id: caseId,
@@ -43,17 +58,12 @@ export function useCreateRating(caseId: number) {
         note: input.note ?? null,
         created_at: new Date().toISOString(),
       };
-      queryClient.setQueryData<Rating[]>(queryKeys.ratings(caseId), (current) => [
-        optimistic,
-        ...(current ?? []),
-      ]);
+      queryClient.setQueryData<Rating[]>(key, [optimistic, ...previous]);
       return { previous };
     },
     onError: (error, _input, context) => {
-      if (context?.previous) {
+      if (context?.previous !== undefined) {
         queryClient.setQueryData(queryKeys.ratings(caseId), context.previous);
-      } else {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.ratings(caseId) });
       }
       toast({
         title: "The rating was not saved.",
@@ -64,8 +74,10 @@ export function useCreateRating(caseId: number) {
     onSuccess: () => {
       toast({ title: "Rating saved.", tone: "success" });
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.ratings(caseId) });
+    onSettled: (_data, error) => {
+      if (!error) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.ratings(caseId) });
+      }
       invalidateViews();
     },
   });

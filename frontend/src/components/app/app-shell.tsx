@@ -15,15 +15,24 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <TopbarActionContext.Provider value={setAction}>
+      <a
+        href="#main-content"
+        className="fixed -top-20 left-4 z-[200] rounded-[10px] bg-accent px-4 py-2.5 text-[13.5px] font-semibold leading-[20px] text-accent-ink shadow-[var(--shadow-soft)] focus:top-[72px] md:left-[268px]"
+      >
+        Skip to content
+      </a>
       <div className="min-h-dvh bg-canvas">
         <Suspense fallback={<SidebarFallback />}>
           <Sidebar mobileOpen={mobileOpen} onCloseMobile={closeMobile} />
         </Suspense>
-        <div className="md:pl-60">
+        <div className="md:pl-64">
           <Suspense fallback={<TopbarFallback />}>
             <Topbar action={action} onOpenMenu={openMobile} />
           </Suspense>
-          <main className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-8">
+          <main
+            id="main-content"
+            className="mx-auto w-full max-w-[1240px] px-4 pb-14 pt-6 md:px-9 md:pb-16 md:pt-8"
+          >
             {children}
           </main>
         </div>

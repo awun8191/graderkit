@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { PageHeader, PageLoading } from "@/components/app/page-header";
+import { MissingResource, PageHeader, PageLoading } from "@/components/app/page-header";
 import { TopbarAction } from "@/components/app/topbar-action";
 import { RunStatusBadge } from "@/components/ui/badge";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { PlusIcon } from "@/components/ui/icons";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
@@ -22,8 +23,10 @@ import {
 } from "@/lib/api/client";
 import {
   formatDateTime,
+  formatNumber,
   formatScore,
   padNumber,
+  providerLabel,
 } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { useEvaluators } from "@/features/evaluators/queries";
@@ -64,31 +67,42 @@ export function RunsPage({ projectId }: { projectId: number }) {
         <Link
           href={`/projects/${projectId}/runs/${run.id}`}
           onClick={(event) => event.stopPropagation()}
-          className="gk-tabular inline-flex items-center border-b border-transparent font-mono text-[12px] uppercase tracking-[0.06em] text-accent transition-colors duration-150 ease-ui hover:border-accent"
+          className="gk-tabular inline-flex text-[13.5px] font-semibold leading-[1.4] text-accent underline-offset-4 hover:underline"
         >
           Run {run.id}
         </Link>
       ),
+      className: "w-24",
     },
     {
       id: "evaluator",
       header: "Evaluator",
       cell: (run) => (
-        <span className="text-[14px] leading-[1.45] text-ink">
-          {evaluatorName(run.evaluator_id)}
-        </span>
+        <div className="min-w-0">
+          <p className="truncate text-[13.5px] font-semibold leading-[1.4] text-ink">
+            {evaluatorName(run.evaluator_id)}
+          </p>
+          <p className="gk-tabular mt-0.5 text-[12px] leading-[1.4] text-muted">
+            Started {formatDateTime(run.started_at ?? run.created_at)}
+          </p>
+        </div>
       ),
     },
     {
       id: "judge",
       header: "Judge model",
       cell: (run) => (
-        <span className="inline-flex max-w-[240px] items-center gap-1 font-mono text-[12px] leading-[1.4]">
-          <span className="shrink-0 text-muted">{run.judge_provider ?? "model"} /</span>
-          <span className="truncate text-ink" title={run.judge_model}>
+        <div className="min-w-0">
+          <p
+            className="max-w-[200px] truncate font-mono text-[12px] leading-[1.45] text-ink-soft"
+            title={run.judge_model}
+          >
             {run.judge_model}
-          </span>
-        </span>
+          </p>
+          <p className="mt-0.5 text-[12px] leading-[1.35] text-muted">
+            {providerLabel(run.judge_provider)}
+          </p>
+        </div>
       ),
     },
     {
@@ -99,15 +113,21 @@ export function RunsPage({ projectId }: { projectId: number }) {
     {
       id: "progress",
       header: "Progress",
+      mobile: false,
       cell: (run) => {
         const completed = run.completed_items ?? 0;
+        const failed = run.failed_items ?? 0;
         const total = run.total_items ?? 0;
+        const done = completed + failed;
         return (
-          <div className="flex w-28 flex-col gap-1.5">
-            <span className="gk-tabular font-mono text-[11px] leading-[1.4] text-ink">
-              {completed} / {total}
+          <div className="flex w-32 flex-col gap-1.5">
+            <span className="gk-tabular text-[12.5px] font-medium leading-[1.3] text-ink-soft">
+              {formatNumber(done)} / {formatNumber(total)}
             </span>
-            <ProgressBar value={total > 0 ? completed / total : 0} label="Run progress" />
+            <ProgressBar
+              value={total > 0 ? done / total : 0}
+              label={`Run ${run.id} progress`}
+            />
           </div>
         );
       },
@@ -120,46 +140,26 @@ export function RunsPage({ projectId }: { projectId: number }) {
         const index = runs.findIndex((item) => item.id === run.id);
         const detail = detailQueries[index];
         if (detail?.isLoading) {
-          return <Skeleton className="ml-auto h-3 w-10" />;
+          return <Skeleton className="ml-auto h-3.5 w-10" />;
         }
         return (
-          <span className="gk-tabular font-mono text-[13px] text-ink">
+          <span className="gk-tabular text-[13.5px] font-bold text-ink">
             {formatScore(detail?.data?.stats.mean_score)}
           </span>
         );
       },
     },
-    {
-      id: "created",
-      header: "Created",
-      cell: (run) => (
-        <span className="gk-tabular font-mono text-[11px] leading-[1.4] text-muted">
-          {formatDateTime(run.created_at)}
-        </span>
-      ),
-    },
   ];
 
   if (projectQuery.isError && isNotFound(projectQuery.error)) {
     return (
-      <div className="flex flex-col gap-8">
-        <div className="border-b border-hairline pb-6">
-          <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.14em] text-accent">
-            Not found
-          </p>
-          <h1 className="mt-2 text-[32px] font-bold leading-[1.05] tracking-[-0.02em] text-ink">
-            This project does not exist.
-          </h1>
-          <p className="mt-2 text-[15px] leading-[1.6] text-ink-soft">
-            Check the project ID or return to the project list.
-          </p>
-        </div>
-        <div>
-          <Link href="/projects" className={buttonClasses({ variant: "primary" })}>
-            Back to projects
-          </Link>
-        </div>
-      </div>
+      <MissingResource
+        kicker="Not found"
+        title="This project does not exist."
+        description="Check the project ID or return to the project list."
+        href="/projects"
+        linkLabel="Back to projects"
+      />
     );
   }
 
@@ -169,7 +169,7 @@ export function RunsPage({ projectId }: { projectId: number }) {
 
   if (!project) {
     return (
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         <PageHeader kicker="Runs" title="Runs" />
         <ErrorState
           message={describeError(projectQuery.error)}
@@ -180,22 +180,21 @@ export function RunsPage({ projectId }: { projectId: number }) {
     );
   }
 
+  const actions = (
+    <Button variant="primary" onClick={() => setRunOpen(true)}>
+      <PlusIcon size={15} />
+      New run
+    </Button>
+  );
+
   return (
-    <div className="flex flex-col gap-8">
-      <TopbarAction>
-        <Button size="small" variant="primary" onClick={() => setRunOpen(true)}>
-          New run
-        </Button>
-      </TopbarAction>
+    <div className="flex flex-col gap-6">
+      <TopbarAction>{actions}</TopbarAction>
       <PageHeader
-        kicker={`Project / ${padNumber(projectId, 2)} / Runs`}
+        kicker={`Project ${padNumber(projectId)}`}
         title="Runs"
-        description="Start judge runs and review the scores of this project."
-        actions={
-          <Button variant="primary" onClick={() => setRunOpen(true)}>
-            New run
-          </Button>
-        }
+        description="Start judge runs and compare scores across your rubric levels."
+        actions={actions}
       />
 
       <DataTable
@@ -221,11 +220,12 @@ export function RunsPage({ projectId }: { projectId: number }) {
         onRetry={() => void runsQuery.refetch()}
         onRowClick={(run) => router.push(`/projects/${projectId}/runs/${run.id}`)}
         hidePagination
-        itemLabel="RUNS"
+        itemLabel="runs"
+        mobilePrimaryColumnId="evaluator"
         empty={
           <EmptyState
             kicker="No runs yet"
-            message="Start a run when your data is ready."
+            message="Start a judge run when the project has cases, a rubric and a stored provider key."
             action={
               <Button variant="primary" onClick={() => setRunOpen(true)}>
                 New run

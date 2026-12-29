@@ -11,20 +11,20 @@ export type ButtonSize = "default" | "small" | "icon" | "icon-small";
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "border-accent bg-accent text-canvas hover:border-accent-bright hover:bg-accent-bright",
+    "border-transparent bg-accent text-accent-ink hover:bg-accent-deep",
   secondary:
-    "border-card-border bg-surface text-ink hover:border-card-border-hover",
+    "border-line-strong bg-surface text-ink hover:border-ink",
   ghost:
     "border-transparent bg-transparent text-ink-soft hover:bg-ink-hover hover:text-ink",
   danger:
-    "border-danger bg-surface text-danger hover:bg-danger-soft",
+    "border-danger/40 bg-surface text-danger hover:border-danger hover:bg-danger-soft",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  default: "h-9 px-4 text-[12px] max-md:min-h-11",
-  small: "h-8 px-3 text-[12px] max-md:min-h-11",
-  icon: "h-9 w-9 p-0 max-md:min-h-11 max-md:min-w-11",
-  "icon-small": "h-8 w-8 p-0 max-md:min-h-11 max-md:min-w-11",
+  default: "h-10 px-4 text-[13.5px] max-md:min-h-11",
+  small: "h-9 px-3.5 text-[13px] max-md:min-h-11",
+  icon: "h-10 w-10 p-0 max-md:min-h-11 max-md:min-w-11",
+  "icon-small": "h-9 w-9 p-0 max-md:min-h-11 max-md:min-w-11",
 };
 
 export function buttonClasses({
@@ -37,7 +37,7 @@ export function buttonClasses({
   className?: string;
 } = {}): string {
   return cx(
-    "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border font-mono text-[12px] font-normal uppercase leading-none tracking-[0.12em] transition-colors duration-150 ease-ui active:scale-[0.97] disabled:pointer-events-none disabled:border-hairline disabled:bg-surface disabled:text-muted",
+    "inline-flex shrink-0 items-center justify-center gap-2 rounded-[12px] border text-center font-semibold leading-none whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 ease-ui active:scale-[0.975] disabled:pointer-events-none disabled:border-hairline disabled:bg-plate disabled:text-muted",
     variantClasses[variant],
     sizeClasses[size],
     className,

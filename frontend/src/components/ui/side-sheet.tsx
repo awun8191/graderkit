@@ -32,12 +32,17 @@ export function SideSheet({
     if (!dialog) {
       return;
     }
+    const opener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) {
       dialog.showModal();
     }
     return () => {
       if (dialog.open) {
         dialog.close();
+      }
+      if (opener?.isConnected) {
+        opener.focus({ preventScroll: true });
       }
     };
   }, [open]);
@@ -52,6 +57,7 @@ export function SideSheet({
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }}
       onClick={(event) => {
@@ -60,14 +66,17 @@ export function SideSheet({
         }
       }}
       className={cx(
-        "gk-layer inset-0 m-0 ml-auto h-dvh max-h-dvh w-full max-w-[520px] border-y-0 border-r-0 border-l border-l-card-border",
+        "gk-layer inset-0 m-0 ml-auto h-dvh max-h-dvh w-full max-w-[540px] border-y-0 border-r-0 border-l border-l-hairline sm:rounded-l-[26px]",
         className,
       )}
     >
       <div className="flex h-full min-h-0 flex-col">
-        <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b border-hairline bg-surface px-5 py-3">
+        <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b border-hairline bg-surface px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
-            <h2 id={titleId} className="truncate text-[16px] font-semibold leading-[1.3] text-ink">
+            <h2
+              id={titleId}
+              className="truncate text-[19px] font-bold leading-[1.25] tracking-[-0.02em] text-ink"
+            >
               {title}
             </h2>
             {headerExtra}
@@ -76,12 +85,14 @@ export function SideSheet({
             type="button"
             onClick={onClose}
             aria-label="Close panel"
-            className="-mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors duration-150 ease-ui hover:bg-ink-hover hover:text-ink max-md:size-11"
+            className="-mr-1.5 inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-muted transition-colors duration-150 ease-ui hover:bg-ink-hover hover:text-ink max-md:size-11"
           >
-            <XIcon size={16} />
+            <XIcon size={17} />
           </button>
         </div>
-        <div className="gk-sheet-scroll min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="gk-sheet-scroll min-h-0 flex-1 overflow-y-auto">
+          {children}
+        </div>
       </div>
     </dialog>
   );

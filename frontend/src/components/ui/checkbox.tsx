@@ -11,7 +11,7 @@ export function Checkbox({ label, className, id, ...props }: CheckboxProps) {
     <label
       htmlFor={id}
       className={cx(
-        "inline-flex items-center gap-2 text-[13px] leading-[1.4] text-ink",
+        "inline-flex items-start gap-2.5 text-[13.5px] leading-[1.4] text-ink",
         props.disabled ? "cursor-not-allowed text-muted" : "cursor-pointer",
         className,
       )}
@@ -19,7 +19,7 @@ export function Checkbox({ label, className, id, ...props }: CheckboxProps) {
       <input
         id={id}
         type="checkbox"
-        className="size-4 shrink-0 cursor-[inherit] accent-accent"
+        className="mt-0.5 size-4 shrink-0 cursor-[inherit] rounded-[4px] accent-accent"
         {...props}
       />
       {label ? <span>{label}</span> : null}

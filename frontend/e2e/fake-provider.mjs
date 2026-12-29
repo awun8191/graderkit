@@ -1,18 +1,18 @@
 import http from "node:http";
 
 const PORT = Number(process.env.FAKE_PROVIDER_PORT || 9099);
-const ACCEPTED_PREFIX = "sk-mock-";
+const ACCEPTED_PREFIX = "sk-test-";
 
 const MODELS = [
   {
-    id: "mock-grader",
-    name: "Mock Grader",
+    id: "test-grader",
+    name: "Test Grader",
     context_window: 128000,
     pricing: { prompt: "0.000001", completion: "0.000002" },
   },
   {
-    id: "mock-grader-mini",
-    name: "Mock Grader Mini",
+    id: "test-grader-mini",
+    name: "Test Grader Mini",
     context_window: 32000,
     pricing: { prompt: "0.0000002", completion: "0.0000004" },
   },
@@ -51,9 +51,9 @@ const server = http.createServer((request, response) => {
     request.on("data", () => undefined);
     request.on("end", () => {
       send(response, 200, {
-        id: "chatcmpl-mock",
+        id: "chatcmpl-test",
         object: "chat.completion",
-        model: "mock-grader",
+        model: "test-grader",
         choices: [
           {
             index: 0,

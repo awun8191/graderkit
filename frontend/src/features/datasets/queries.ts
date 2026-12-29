@@ -84,23 +84,14 @@ export function usePreviewCsv() {
   });
 }
 
-export function useImportCsv() {
+export function useImportCsv(projectId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: ImportInput) => importCsv(input),
-    onSuccess: (result) => {
-      const dataset = queryClient
-        .getQueriesData<{ items: Array<{ id: number; project_id: number }> }>({
-          queryKey: ["datasets"],
-        })
-        .flatMap(([, value]) => value?.items ?? [])
-        .find((item) => item.id === result.dataset_id);
-      if (dataset) {
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.datasets(dataset.project_id),
-        });
-        void queryClient.invalidateQueries({ queryKey: ["cases", dataset.project_id] });
-      }
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.datasets(projectId) });
+      void queryClient.invalidateQueries({ queryKey: ["cases", projectId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.project(projectId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.projects });
     },
   });
