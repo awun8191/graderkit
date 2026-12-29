@@ -595,3 +595,26 @@ shows `interrupted`. Resume finishes the rest.
 - [ ] The design guide checklist passes on every page.
 - [ ] The README quick start is tested from a fresh clone.
 - [ ] Secrets never appear in logs, errors or responses. A test checks this.
+
+## 10. Notes from the first build (2026-12-29)
+
+Milestones 1 and 2 and the UI foundation are merged into `main`. These notes
+record small contract points for the next milestones.
+
+- `Judgment.raw_output` is in the OpenAPI schema now. The ERD had the column.
+  The case inspector shows it, with a JSON fallback when it is null.
+- The frontend client uses `baseUrl: ""` because every path in
+  `schema.d.ts` already starts with `/api/v1`.
+- The API container runs `alembic upgrade head` before uvicorn. Native setups
+  run `uv run alembic upgrade head` one time.
+- Contract additions to review: `GET /cases/{case_id}/judgments` for case
+  history, a `dataset_id` filter on run judgments, an aggregated recent-runs
+  endpoint, and a mean score in run list rows.
+- The new-run dialog offers all cases or the first N cases. Case selection
+  carried from the data table comes in milestone 6.
+- A missing project or run ID shows an in-page not-found panel. The route
+  shell still answers HTTP 200.
+- The development mock layer (`NEXT_PUBLIC_USE_MOCKS=1`) covers every
+  endpoint for visual review. Decide later if tests keep it.
+- Backend milestone 2 leaves `DELETE /keys/{key_id}` without a 409 check.
+  The reference tables (`project`, `judge_run`) arrive in later milestones.
