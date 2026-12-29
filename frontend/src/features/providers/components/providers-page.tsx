@@ -21,7 +21,12 @@ import { MoreHorizontalIcon, SearchIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
-import { ApiError, describeError, errorNextStep } from "@/lib/api/client";
+import {
+  ApiError,
+  describeError,
+  describeErrorWithNextStep,
+  errorNextStep,
+} from "@/lib/api/client";
 import type { ApiKey, KeyTestResult, ProviderModel } from "@/lib/api/client";
 import { formatDateTime, formatNumber, providerLabel } from "@/lib/format";
 
@@ -100,6 +105,7 @@ function AddKeyDialog({
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors },
   } = useForm<ApiKeyFormValues>({
     resolver: zodResolver(apiKeyFormSchema),
@@ -119,10 +125,22 @@ function AddKeyDialog({
       onClose();
     } catch (error) {
       if (error instanceof ApiError && error.errors.length > 0) {
-        setServerError(error.detail);
-        return;
+        let mapped = false;
+        for (const item of error.errors) {
+          if (
+            item.field === "provider" ||
+            item.field === "label" ||
+            item.field === "api_key"
+          ) {
+            setError(item.field, { message: item.message });
+            mapped = true;
+          }
+        }
+        if (mapped) {
+          return;
+        }
       }
-      setServerError(describeError(error));
+      setServerError(describeErrorWithNextStep(error));
     }
   });
 
@@ -341,7 +359,8 @@ function ModelBrowser({ unlocked }: { unlocked: boolean }) {
       </div>
       {activeKey ? (
         <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
-          {providerLabel(activeKey.provider)} models / {modelsQuery.data?.length ?? 0} total
+          {providerLabel(activeKey.provider)} models
+          {modelsQuery.data ? ` / ${modelsQuery.data.length} total` : null}
         </p>
       ) : null}
       <DataTable
@@ -410,7 +429,7 @@ export function ProvidersPage() {
       onError: (error) => {
         toast({
           title: "The key test failed.",
-          description: describeError(error),
+          description: describeErrorWithNextStep(error),
           tone: "danger",
         });
       },
@@ -430,7 +449,7 @@ export function ProvidersPage() {
       onError: (error) => {
         toast({
           title: "The key was not deleted.",
-          description: describeError(error),
+          description: describeErrorWithNextStep(error),
           tone: "danger",
         });
         setKeyToDelete(null);

@@ -14,7 +14,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, describedBy } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
-import { ApiError, describeError, type VaultStatus } from "@/lib/api/client";
+import {
+  ApiError,
+  describeErrorWithNextStep,
+  type VaultStatus,
+} from "@/lib/api/client";
 
 import { useLockVault, useSetupVault, useUnlockVault, useVaultStatus } from "./queries";
 import {
@@ -93,7 +97,7 @@ function SetupVaultForm({ onClose }: { onClose: () => void }) {
         setError("passphrase", { message: error.fieldError("passphrase") });
         return;
       }
-      setServerError(describeError(error));
+      setServerError(describeErrorWithNextStep(error));
     }
   });
 
@@ -166,7 +170,7 @@ function UnlockVaultForm({ onClose }: { onClose: () => void }) {
       toast({ title: "Vault is unlocked.", tone: "success" });
       onClose();
     } catch (error) {
-      setServerError(describeError(error));
+      setServerError(describeErrorWithNextStep(error));
     }
   });
 
@@ -222,7 +226,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       onError: (error) => {
         toast({
           title: "The vault did not lock.",
-          description: describeError(error),
+          description: describeErrorWithNextStep(error),
           tone: "danger",
         });
       },

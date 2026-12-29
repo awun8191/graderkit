@@ -16,9 +16,12 @@ export function useVaultStatus() {
 
 function useVaultInvalidation() {
   const queryClient = useQueryClient();
-  return () => {
+  return (refetchKeyQueries: boolean) => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.vault });
-    void queryClient.invalidateQueries({ queryKey: ["keys"] });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.keys,
+      refetchType: refetchKeyQueries ? "active" : "none",
+    });
   };
 }
 
@@ -26,7 +29,7 @@ export function useSetupVault() {
   const invalidate = useVaultInvalidation();
   return useMutation({
     mutationFn: setupVault,
-    onSuccess: invalidate,
+    onSuccess: () => invalidate(true),
   });
 }
 
@@ -34,7 +37,7 @@ export function useUnlockVault() {
   const invalidate = useVaultInvalidation();
   return useMutation({
     mutationFn: unlockVault,
-    onSuccess: invalidate,
+    onSuccess: () => invalidate(true),
   });
 }
 
@@ -42,6 +45,6 @@ export function useLockVault() {
   const invalidate = useVaultInvalidation();
   return useMutation({
     mutationFn: lockVault,
-    onSuccess: invalidate,
+    onSuccess: () => invalidate(false),
   });
 }

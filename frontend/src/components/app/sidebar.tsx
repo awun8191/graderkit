@@ -6,7 +6,6 @@ import { useEffect } from "react";
 
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { XIcon } from "@/components/ui/icons";
-import { useToast } from "@/components/ui/toast";
 import { useVault } from "@/features/vault/vault-context";
 import { cx, padNumber } from "@/lib/format";
 
@@ -26,10 +25,19 @@ function itemClass(active: boolean): string {
 
 function VaultStatusRow() {
   const vault = useVault();
-  const { toast } = useToast();
+  const loading = vault.isLoading;
+  const errored = vault.isError && !vault.status;
   const initialized = vault.status?.initialized === true;
   const unlocked = initialized && vault.status?.unlocked === true;
-  const label = !initialized ? "NOT SET" : unlocked ? "UNLOCKED" : "LOCKED";
+  const label = loading
+    ? "CHECKING"
+    : errored
+      ? "ERROR"
+      : !initialized
+        ? "NOT SET"
+        : unlocked
+          ? "UNLOCKED"
+          : "LOCKED";
 
   const content = (
     <span className="flex flex-col items-start gap-1">
@@ -43,7 +51,7 @@ function VaultStatusRow() {
       <span
         className={cx(
           "gk-tabular font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em]",
-          unlocked ? "text-ink" : "text-warning",
+          unlocked ? "text-ink" : loading ? "text-muted" : "text-warning",
         )}
       >
         {label}
@@ -67,7 +75,6 @@ function VaultStatusRow() {
             disabled: vault.isLocking,
             onSelect: () => {
               vault.lock();
-              toast({ title: "Locking the vault." });
             },
           },
         ]}
@@ -79,14 +86,31 @@ function VaultStatusRow() {
     <button
       type="button"
       onClick={() => {
+        if (loading) {
+          return;
+        }
+        if (errored) {
+          vault.refetch();
+          return;
+        }
         if (!initialized) {
           vault.openSetup();
         } else {
           vault.openUnlock();
         }
       }}
-      aria-label={initialized ? "Unlock the vault" : "Set up the vault"}
-      className="flex w-full flex-col items-start gap-1 rounded-lg px-2 py-2 text-left transition-colors duration-150 ease-ui hover:bg-row-hover"
+      disabled={loading}
+      aria-busy={loading || undefined}
+      aria-label={
+        loading
+          ? "Checking the vault"
+          : errored
+            ? "Retry vault status"
+            : initialized
+              ? "Unlock the vault"
+              : "Set up the vault"
+      }
+      className="flex w-full flex-col items-start gap-1 rounded-lg px-2 py-2 text-left transition-colors duration-150 ease-ui hover:bg-row-hover disabled:pointer-events-none"
     >
       {content}
     </button>

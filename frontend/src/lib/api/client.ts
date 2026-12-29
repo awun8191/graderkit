@@ -51,6 +51,13 @@ export function describeError(error: unknown): string {
   return "The request failed. Reload the page and try again.";
 }
 
+export function describeErrorWithNextStep(error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return describeError(error);
+  }
+  return `${describeError(error)} ${errorNextStep(error)}`;
+}
+
 export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
@@ -67,33 +74,46 @@ export function errorNextStep(error: unknown): string {
       return "Reload the page and check the item still exists.";
     }
     if (error.status === 502) {
-      return "Check the provider key and test it again.";
+      if (error.title === "Provider error") {
+        return "Check the provider key and test it again.";
+      }
+      return "Start the API service and try again.";
     }
     if (error.status === 409) {
       return "Reload the page to see the current state.";
+    }
+    if (error.status === 422) {
+      return "Check the field values and try again.";
+    }
+    if (error.status >= 500) {
+      return "Reload the page and try again.";
     }
   }
   return "Check the connection and try again.";
 }
 
-const problemMiddleware: Middleware = {
+export async function apiErrorFromResponse(response: Response): Promise<ApiError> {
+  const contentType = response.headers.get("content-type") ?? "";
+  let problem: Problem = {};
+  if (
+    contentType.includes("problem+json") ||
+    contentType.includes("application/json")
+  ) {
+    try {
+      problem = (await response.clone().json()) as Problem;
+    } catch {
+      problem = {};
+    }
+  }
+  return new ApiError(problem, response.status);
+}
+
+export const problemMiddleware: Middleware = {
   async onResponse({ response }) {
     if (response.ok) {
       return response;
     }
-    const contentType = response.headers.get("content-type") ?? "";
-    let problem: Problem = {};
-    if (
-      contentType.includes("problem+json") ||
-      contentType.includes("application/json")
-    ) {
-      try {
-        problem = (await response.clone().json()) as Problem;
-      } catch {
-        problem = {};
-      }
-    }
-    throw new ApiError(problem, response.status);
+    throw await apiErrorFromResponse(response);
   },
 };
 
