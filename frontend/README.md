@@ -4,11 +4,13 @@ Next.js 16.5 (App Router), React 19.3, TypeScript 5.9 and Tailwind CSS 4.3.
 
 ## Commands
 
+Run with Node 24. Use `npm ci` so the installed packages match the lockfile.
+
 ```bash
-npm install
+npm ci
 npm run dev          # http://localhost:3000
 npm run build
-npm run start
+npm run start        # prints a standalone-output warning; the server still starts
 npm run lint
 npm run typecheck
 npm run gen:api      # types from docs/openapi.yaml into src/lib/api/schema.d.ts

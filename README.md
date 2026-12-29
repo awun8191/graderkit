@@ -30,7 +30,11 @@ for calibration, and exports CSV.
 
 ## Quick start
 
-You need Docker with Docker Compose.
+You need Docker Engine or Docker Desktop with the Compose plugin (Compose v2).
+Start Docker before you run the script. The first run builds both images, so
+it can take a few minutes.
+
+Linux:
 
 ```bash
 git clone https://github.com/awun8191/graderkit.git
@@ -38,10 +42,18 @@ cd graderkit
 ./scripts/run.sh
 ```
 
-On Windows PowerShell:
+Windows PowerShell:
 
 ```powershell
+git clone https://github.com/awun8191/graderkit.git
+cd graderkit
 .\scripts\run.ps1
+```
+
+If PowerShell blocks the local script with an execution policy error, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1
 ```
 
 Open <http://localhost:3000>. The API docs are at
@@ -120,27 +132,37 @@ cd backend
 uv sync
 uv run alembic upgrade head
 uv run uvicorn graderkit.main:app --reload --port 8000
+```
+
+Backend checks:
+
+```bash
+cd backend
 uv run pytest
 uv run ruff check
 ```
 
-Frontend (Node 24):
+Frontend (Node 24), in a second terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 npm run typecheck
 npm run lint
 npm run build
 ```
 
-Run the backend and the frontend natively, or use Docker Compose for the full
-stack. For native development, the frontend proxy calls
-`http://localhost:8000` by default. Set `GRADERKIT_API_URL` to change it.
+Run the backend and the frontend natively in two terminals, or use Docker
+Compose for the full stack. The migration step creates the SQLite database and
+is needed once before the first backend start. For native development, the
+frontend proxy calls `http://localhost:8000` by default. Set `GRADERKIT_API_URL`
+to change it.
 
-Copy `.env.example` to `.env` to change ports or the log level. Do not put
-provider keys in `.env`.
+Copy `.env.example` to `.env` at the repository root to change Docker Compose
+ports or the API log level. Native runs read environment variables from the
+shell; the backend also reads `backend/.env`, and the frontend reads
+`frontend/.env.local`. Do not put provider keys in any `.env` file.
 
 ## License
 
