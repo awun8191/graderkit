@@ -54,11 +54,6 @@ test("vault, keys, model browser, lock and unlock work with the real API", async
   // The key value must never appear after save.
   await expect(page.getByText(keyValue)).toHaveCount(0);
 
-  // Test the key and expect the provider to list the two fake models.
-  await page.getByRole("button", { name: `Actions for ${keyLabel}` }).click();
-  await page.getByRole("menuitem", { name: "Test" }).click();
-  await expect(row.getByText(/^OK \/ 2 MODELS \/ \d+ MS$/)).toBeVisible();
-
   // The key must stay reachable in the mobile card at both narrow widths.
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
@@ -67,21 +62,65 @@ test("vault, keys, model browser, lock and unlock work with the real API", async
     await mobileCard.getByRole("button", { name: `Actions for ${keyLabel}` }).click();
     await expect(page.getByRole("menuitem", { name: "Test" })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible();
-    if (width === 390) {
-      await page.getByRole("menuitem", { name: "Test" }).click();
-      await expect(mobileCard.getByText(/^OK \/ 2 MODELS \/ \d+ MS$/)).toBeVisible();
-    } else {
-      await page.keyboard.press("Escape");
-    }
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menuitem", { name: "Test" })).toHaveCount(0);
   }
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  // Read the models from the same key in the model browser.
+  // Read the live models from the same key in the model browser.
   await page.locator("#browser-key").selectOption({ label: `OpenAI / ${keyLabel}` });
-  const modelTable = page.locator("table");
+  const modelTable = page.getByRole("table", {
+    name: "Models from the selected provider key",
+  });
   await expect(modelTable.getByText("mock-grader", { exact: true })).toBeVisible();
   await expect(modelTable.getByText("Mock Grader", { exact: true })).toBeVisible();
   await expect(modelTable.getByText("Mock Grader Mini", { exact: true })).toBeVisible();
+  const modelRows = modelTable.locator("tbody tr");
+  await expect(modelRows.nth(0)).toContainText("Mock Grader");
+  await expect(modelRows.nth(1)).toContainText("Mock Grader Mini");
+
+  // Search filters the list by name and ID.
+  const search = page.locator("#browser-search");
+  await search.fill("mini");
+  await expect(modelTable.getByText("mock-grader-mini", { exact: true })).toBeVisible();
+  await expect(modelTable.getByText("mock-grader", { exact: true })).toHaveCount(0);
+  await search.fill("missing-model");
+  await expect(
+    modelTable.getByText("No model matches this search."),
+  ).toBeVisible();
+  await search.fill("");
+  await expect(modelTable.getByText("mock-grader", { exact: true })).toBeVisible();
+
+  // The refresh action asks the API to bypass its cache.
+  const refreshRequest = page.waitForRequest(
+    (request) =>
+      request.method() === "GET" &&
+      request.url().includes("/models") &&
+      request.url().includes("refresh=true"),
+  );
+  await page.getByRole("button", { name: `Refresh models for ${keyLabel}` }).click();
+  await refreshRequest;
+  const refreshToast = page
+    .getByRole("status")
+    .filter({ hasText: "Model list refreshed." });
+  await expect(refreshToast).toBeVisible();
+  await refreshToast
+    .getByRole("button", { name: "Dismiss notification" })
+    .click();
+  await expect(refreshToast).toHaveCount(0);
+
+  // Test the key. The model list reloads after the successful test.
+  const modelsAfterTest = page.waitForRequest(
+    (request) =>
+      request.method() === "GET" &&
+      request.url().includes("/models") &&
+      !request.url().includes("refresh=true"),
+  );
+  await page.getByRole("button", { name: `Actions for ${keyLabel}` }).click();
+  await page.getByRole("menuitem", { name: "Test" }).click();
+  await expect(row.getByText(/^OK \/ 2 MODELS \/ \d+ MS$/)).toBeVisible();
+  await modelsAfterTest;
+  await expect(modelTable.getByText("mock-grader", { exact: true })).toBeVisible();
 
   // Lock the vault and check that the key controls are replaced by the notice.
   await page.getByRole("button", { name: "Vault actions" }).click();

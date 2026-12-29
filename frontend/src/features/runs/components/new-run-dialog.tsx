@@ -11,12 +11,16 @@ import { Field, Input, Select, describedBy } from "@/components/ui/form-controls
 import { ModelCombobox } from "@/components/ui/model-combobox";
 import { Notice } from "@/components/ui/notice";
 import { useToast } from "@/components/ui/toast";
-import { ApiError, describeError } from "@/lib/api/client";
+import { ApiError, describeError, describeErrorWithNextStep } from "@/lib/api/client";
 import type { Project } from "@/lib/api/client";
 import { providerLabel } from "@/lib/format";
 import { listCases } from "@/features/datasets/api";
 import { useEvaluators } from "@/features/evaluators/queries";
-import { useKeyModels, useKeys } from "@/features/providers/queries";
+import {
+  useKeyModels,
+  useKeys,
+  useRefreshKeyModels,
+} from "@/features/providers/queries";
 import { useVault } from "@/features/vault/vault-context";
 
 import { useCreateRun, useRuns } from "../queries";
@@ -36,12 +40,17 @@ function NewRunForm({
     vault.status?.initialized === true && vault.status.unlocked === true;
   const evaluatorsQuery = useEvaluators(project.id);
   const keysQuery = useKeys();
+  const refreshModels = useRefreshKeyModels();
   const runsQuery = useRuns(project.id);
   const createRun = useCreateRun(project.id);
   const { toast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const [conflictError, setConflictError] = useState<string | null>(null);
   const [lockedError, setLockedError] = useState(false);
+  const [modelFeedback, setModelFeedback] = useState<{
+    tone: "success" | "danger";
+    message: string;
+  } | null>(null);
 
   const evaluators = evaluatorsQuery.data ?? [];
   const keys = unlocked ? (keysQuery.data ?? []) : [];
@@ -67,13 +76,39 @@ function NewRunForm({
     },
   });
 
+  const judgeKeyRegistration = register("judge_key_id");
   const judgeKeyValue = useWatch({ control, name: "judge_key_id" });
   const judgeModelValue = useWatch({ control, name: "judge_model" });
   const judgeKeyId = judgeKeyValue ? Number(judgeKeyValue) : null;
   const activeKey = keys.find((keyItem) => keyItem.id === judgeKeyId) ?? null;
   const modelsQuery = useKeyModels(judgeKeyId, unlocked);
   const models = modelsQuery.data ?? [];
+  const refreshingModels =
+    refreshModels.isPending && refreshModels.variables === judgeKeyId;
   const caseMode = useWatch({ control, name: "case_mode" });
+
+  function handleRefreshModels() {
+    if (!judgeKeyId) {
+      return;
+    }
+    setModelFeedback(null);
+    refreshModels.mutate(judgeKeyId, {
+      onSuccess: (items) => {
+        setModelFeedback({
+          tone: "success",
+          message: `Model list refreshed. ${items.length} ${
+            items.length === 1 ? "model" : "models"
+          } returned.`,
+        });
+      },
+      onError: (error) => {
+        setModelFeedback({
+          tone: "danger",
+          message: `The model list did not refresh. ${describeErrorWithNextStep(error)}`,
+        });
+      },
+    });
+  }
 
   const hasProjectPrompt = Boolean(project.system_prompt && project.system_prompt.trim());
   const missingPrompt = !hasProjectPrompt;
@@ -199,7 +234,15 @@ function NewRunForm({
             disabled={!unlocked}
             invalid={Boolean(errors.judge_key_id)}
             {...describedBy("run-key", "The stored provider key for the judge.", errors.judge_key_id?.message)}
-            {...register("judge_key_id")}
+            {...judgeKeyRegistration}
+            onChange={(event) => {
+              judgeKeyRegistration.onChange(event);
+              setModelFeedback(null);
+              setValue("judge_model", "", {
+                shouldDirty: true,
+                shouldValidate: false,
+              });
+            }}
           >
             <option value="">Choose a key</option>
             {keys.map((keyItem) => (
@@ -226,6 +269,7 @@ function NewRunForm({
         error={errors.judge_model?.message}
       >
         <ModelCombobox
+          key={judgeKeyId ?? "no-key"}
           id="run-model"
           models={models.map((model) => ({ id: model.id, name: model.name }))}
           value={judgeModelValue ?? ""}
@@ -234,10 +278,24 @@ function NewRunForm({
           }
           groupLabel={activeKey ? `${providerLabel(activeKey.provider)} models` : "Models"}
           loading={unlocked && modelsQuery.isLoading}
-          error={unlocked && modelsQuery.isError ? describeError(modelsQuery.error) : null}
+          loaded={unlocked && Boolean(activeKey) && modelsQuery.isSuccess}
+          error={
+            unlocked && modelsQuery.isError
+              ? describeErrorWithNextStep(modelsQuery.error)
+              : null
+          }
           disabled={!unlocked || !activeKey}
-          emptyMessage="Choose a judge key to load its models."
+          emptyMessage={
+            activeKey
+              ? "The provider returned no models for this key."
+              : "Choose a judge key to load its models."
+          }
           invalid={Boolean(errors.judge_model)}
+          onRefresh={unlocked && judgeKeyId ? handleRefreshModels : undefined}
+          onRetry={unlocked && judgeKeyId ? handleRefreshModels : undefined}
+          refreshing={refreshingModels}
+          describedBy={errors.judge_model?.message ? "run-model-error" : undefined}
+          feedback={modelFeedback}
         />
       </Field>
 

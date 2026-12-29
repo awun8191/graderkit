@@ -86,36 +86,28 @@ export const PROVIDERS: Provider[] = [
   },
 ];
 
+// Synthetic demo catalog for NEXT_PUBLIC_USE_MOCKS=1 only. These IDs and names
+// are placeholders, not real provider models. Live builds always read
+// GET /api/v1/keys/{key_id}/models.
 export const PROVIDER_MODELS: Record<ProviderSlug, ProviderModel[]> = {
   anthropic: [
-    { id: "claude-sonnet-4-5", name: "Claude Sonnet 4.5", context_window: 200000, input_price: 3, output_price: 15 },
-    { id: "claude-opus-4-1", name: "Claude Opus 4.1", context_window: 200000, input_price: 15, output_price: 75 },
-    { id: "claude-haiku-4-5", name: "Claude Haiku 4.5", context_window: 200000, input_price: 1, output_price: 5 },
-    { id: "claude-3-7-sonnet", name: "Claude 3.7 Sonnet", context_window: 200000, input_price: 3, output_price: 15 },
+    { id: "demo-anthropic-chat", name: "Demo Anthropic Chat", context_window: 200000, input_price: 3, output_price: 15 },
+    { id: "demo-anthropic-fast", name: "Demo Anthropic Fast", context_window: 200000, input_price: 1, output_price: 5 },
   ],
   openai: [
-    { id: "gpt-5", name: "GPT-5", context_window: 400000, input_price: 1.25, output_price: 10 },
-    { id: "gpt-5-mini", name: "GPT-5 mini", context_window: 400000, input_price: 0.25, output_price: 2 },
-    { id: "gpt-4.1", name: "GPT-4.1", context_window: 1000000, input_price: 2, output_price: 8 },
-    { id: "o4-mini", name: "o4-mini", context_window: 200000, input_price: 1.1, output_price: 4.4 },
+    { id: "demo-openai-chat", name: "Demo OpenAI Chat", context_window: 128000, input_price: 1.25, output_price: 10 },
+    { id: "demo-openai-mini", name: "Demo OpenAI Mini", context_window: 128000, input_price: 0.25, output_price: 2 },
   ],
   google: [
-    { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", context_window: 1048576, input_price: 1.25, output_price: 10 },
-    { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", context_window: 1048576, input_price: 0.3, output_price: 2.5 },
-    { id: "gemini-2.0-flash", name: "Gemini 2.0 Flash", context_window: 1048576, input_price: 0.1, output_price: 0.4 },
+    { id: "demo-google-chat", name: "Demo Google Chat", context_window: 1000000, input_price: 1.25, output_price: 10 },
+    { id: "demo-google-fast", name: "Demo Google Fast", context_window: 1000000, input_price: 0.3, output_price: 2.5 },
   ],
   openrouter: [
-    { id: "openai/gpt-5", name: "GPT-5", context_window: 400000, input_price: 1.25, output_price: 10 },
-    { id: "anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", context_window: 200000, input_price: 3, output_price: 15 },
-    { id: "google/gemini-2.5-pro", name: "Gemini 2.5 Pro", context_window: 1048576, input_price: 1.25, output_price: 10 },
-    { id: "meta-llama/llama-4-maverick", name: "Llama 4 Maverick", context_window: 1048576, input_price: 0.2, output_price: 0.6 },
-    { id: "deepseek/deepseek-r1", name: "DeepSeek R1", context_window: 128000, input_price: 0.55, output_price: 2.19 },
-    { id: "qwen/qwen3-235b", name: "Qwen3 235B", context_window: 131072, input_price: 0.2, output_price: 0.6 },
-    { id: "mistralai/mistral-large", name: "Mistral Large", context_window: 128000, input_price: 2, output_price: 6 },
+    { id: "demo-openrouter-chat", name: "Demo OpenRouter Chat", context_window: 128000, input_price: 1.25, output_price: 10 },
+    { id: "demo-openrouter-fast", name: "Demo OpenRouter Fast", context_window: 128000, input_price: 0.2, output_price: 0.6 },
   ],
   xiaomi: [
-    { id: "mimo-v2-flash", name: "MiMo V2 Flash", context_window: 128000, input_price: null, output_price: null },
-    { id: "mimo-v2-pro", name: "MiMo V2 Pro", context_window: 128000, input_price: null, output_price: null },
+    { id: "demo-xiaomi-chat", name: "Demo Xiaomi Chat", context_window: 128000, input_price: null, output_price: null },
   ],
 };
 
@@ -474,7 +466,7 @@ export function createInitialState(): MockState {
         system_prompt:
           "You are a helpful support agent for a small software company.\n\nAnswer only from the help centre. If the policy does not cover the question, say so and offer to open a ticket.\nUse short sentences. Do not promise refunds outside the 30-day window.",
         judge_key_id: 1,
-        judge_model: "claude-sonnet-4-5",
+        judge_model: "demo-anthropic-chat",
         default_evaluator_id: 1,
         created_at: iso(11, 9, 0),
         updated_at: iso(0, 13, 10),
@@ -485,7 +477,7 @@ export function createInitialState(): MockState {
         description: "Check welcome emails for tone and next steps.",
         system_prompt: null,
         judge_key_id: 2,
-        judge_model: "gpt-4.1",
+        judge_model: "demo-openai-chat",
         default_evaluator_id: 3,
         created_at: iso(8, 10, 20),
         updated_at: iso(1, 16, 45),
@@ -651,7 +643,7 @@ export function createInitialState(): MockState {
       evaluator_id: 1,
       judge_key_id: 1,
       judge_provider: "anthropic",
-      judge_model: "claude-sonnet-4-5",
+      judge_model: "demo-anthropic-chat",
       status: "running",
       temperature: 0,
       total_items: 80,
@@ -668,7 +660,7 @@ export function createInitialState(): MockState {
       evaluator_id: 1,
       judge_key_id: 1,
       judge_provider: "anthropic",
-      judge_model: "claude-sonnet-4-5",
+      judge_model: "demo-anthropic-chat",
       status: "completed",
       temperature: 0,
       total_items: 200,
@@ -685,7 +677,7 @@ export function createInitialState(): MockState {
       evaluator_id: 2,
       judge_key_id: 1,
       judge_provider: "anthropic",
-      judge_model: "claude-sonnet-4-5",
+      judge_model: "demo-anthropic-chat",
       status: "interrupted",
       temperature: 0.2,
       total_items: 120,
@@ -702,7 +694,7 @@ export function createInitialState(): MockState {
       evaluator_id: 1,
       judge_key_id: 1,
       judge_provider: "anthropic",
-      judge_model: "claude-haiku-4-5",
+      judge_model: "demo-anthropic-fast",
       status: "cancelled",
       temperature: 0,
       total_items: 50,
@@ -719,7 +711,7 @@ export function createInitialState(): MockState {
       evaluator_id: 3,
       judge_key_id: 2,
       judge_provider: "openai",
-      judge_model: "gpt-4.1",
+      judge_model: "demo-openai-chat",
       status: "completed",
       temperature: 0,
       total_items: 48,

@@ -3,7 +3,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { cx } from "@/lib/format";
+import { filterModels } from "@/lib/models";
 
+import { Button } from "./button";
 import { CheckIcon, SearchIcon } from "./icons";
 import { Skeleton } from "./skeleton";
 
@@ -20,11 +22,17 @@ export function ModelCombobox({
   groupLabel,
   id,
   loading = false,
+  loaded = false,
   error,
   disabled = false,
   placeholder = "Search models",
-  emptyMessage = "No models are available for this key.",
+  emptyMessage = "The provider returned no models for this key.",
   invalid = false,
+  onRefresh,
+  refreshing = false,
+  onRetry,
+  describedBy,
+  feedback,
 }: {
   models: ComboboxOption[];
   value: string;
@@ -32,25 +40,24 @@ export function ModelCombobox({
   groupLabel: string;
   id?: string;
   loading?: boolean;
+  loaded?: boolean;
   error?: string | null;
   disabled?: boolean;
   placeholder?: string;
   emptyMessage?: string;
   invalid?: boolean;
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  onRetry?: () => void;
+  describedBy?: string;
+  feedback?: { tone: "success" | "danger"; message: string } | null;
 }) {
   const [query, setQuery] = useState("");
-
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) {
-      return models;
-    }
-    return models.filter(
-      (model) =>
-        model.id.toLowerCase().includes(needle) ||
-        model.name.toLowerCase().includes(needle),
-    );
-  }, [models, query]);
+  const filtered = useMemo(() => filterModels(models, query), [models, query]);
+  const selectedMissing =
+    loaded &&
+    Boolean(value) &&
+    !models.some((model) => model.id === value);
 
   return (
     <div
@@ -59,14 +66,46 @@ export function ModelCombobox({
         invalid ? "border-danger" : "border-card-border",
       )}
     >
-      <div className="border-b border-hairline px-3 py-2">
-        <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
-          Selected
-        </p>
-        <p className="gk-tabular mt-1 truncate font-mono text-[12px] leading-[1.4] text-ink">
-          {value || "No model is selected"}
-        </p>
+      <div className="flex items-start justify-between gap-3 border-b border-hairline px-3 py-2">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
+            Selected
+          </p>
+          <p className="gk-tabular mt-1 truncate font-mono text-[12px] leading-[1.4] text-ink">
+            {value || "No model is selected"}
+          </p>
+          {selectedMissing ? (
+            <p className="mt-1 text-[11px] leading-[1.4] text-warning">
+              Not in the current list for this key.
+            </p>
+          ) : null}
+        </div>
+        {onRefresh ? (
+          <Button
+            variant="ghost"
+            size="small"
+            onClick={onRefresh}
+            pending={refreshing}
+            disabled={disabled || loading}
+            aria-label="Refresh models from provider"
+          >
+            Refresh
+          </Button>
+        ) : null}
       </div>
+      {feedback ? (
+        <p
+          role={feedback.tone === "danger" ? "alert" : "status"}
+          className={cx(
+            "border-b border-hairline px-3 py-2 text-[12px] leading-[1.5]",
+            feedback.tone === "danger"
+              ? "bg-danger-soft text-danger"
+              : "bg-plate text-success",
+          )}
+        >
+          {feedback.message}
+        </p>
+      ) : null}
       <div className="relative border-b border-hairline">
         <SearchIcon
           size={14}
@@ -80,22 +119,43 @@ export function ModelCombobox({
           placeholder={placeholder}
           disabled={disabled}
           aria-label={placeholder}
+          aria-describedby={describedBy}
+          aria-invalid={invalid || undefined}
           className="h-9 w-full bg-transparent pl-9 pr-3 text-[13px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:text-muted"
         />
       </div>
       <div
         role="listbox"
         aria-label={groupLabel}
+        aria-busy={loading || refreshing || undefined}
         className="gk-sheet-scroll max-h-[220px] overflow-y-auto p-1"
       >
         {loading ? (
-          <div className="flex flex-col gap-2 p-2" aria-hidden="true">
-            <Skeleton className="h-3 w-1/3" />
-            <Skeleton className="h-8 w-full" />
-            <Skeleton className="h-8 w-full" />
+          <div role="status">
+            <span className="sr-only">Loading models.</span>
+            <div className="flex flex-col gap-2 p-2" aria-hidden="true">
+              <Skeleton className="h-3 w-1/3" />
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+            </div>
           </div>
         ) : error ? (
-          <p className="px-2 py-3 text-[12px] leading-[1.5] text-danger">{error}</p>
+          <div
+            role="alert"
+            className="flex flex-col items-start gap-2 px-2 py-3"
+          >
+            <p className="text-[12px] leading-[1.5] text-danger">{error}</p>
+            {onRetry ? (
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={onRetry}
+                pending={refreshing}
+              >
+                Retry
+              </Button>
+            ) : null}
+          </div>
         ) : filtered.length === 0 ? (
           <p className="px-2 py-3 text-[12px] leading-[1.5] text-muted">
             {models.length === 0 ? emptyMessage : "No model matches this search."}

@@ -9,10 +9,19 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/form-controls";
 import { ModelCombobox } from "@/components/ui/model-combobox";
 import { useToast } from "@/components/ui/toast";
-import { ApiError, describeError, type Project } from "@/lib/api/client";
+import {
+  ApiError,
+  describeError,
+  describeErrorWithNextStep,
+  type Project,
+} from "@/lib/api/client";
 import { providerLabel } from "@/lib/format";
 import { useEvaluators } from "@/features/evaluators/queries";
-import { useKeyModels, useKeys } from "@/features/providers/queries";
+import {
+  useKeyModels,
+  useKeys,
+  useRefreshKeyModels,
+} from "@/features/providers/queries";
 import { useVault } from "@/features/vault/vault-context";
 
 import { useCreateProject, useUpdateProject } from "../queries";
@@ -153,11 +162,16 @@ function EditProjectForm({
   const unlocked =
     vault.status?.initialized === true && vault.status.unlocked === true;
   const keysQuery = useKeys();
+  const refreshModels = useRefreshKeyModels();
   const keys = unlocked ? (keysQuery.data ?? []) : [];
   const evaluatorsQuery = useEvaluators(project.id);
   const evaluators = evaluatorsQuery.data ?? [];
   const { toast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [modelFeedback, setModelFeedback] = useState<{
+    tone: "success" | "danger";
+    message: string;
+  } | null>(null);
 
   const {
     register,
@@ -180,12 +194,38 @@ function EditProjectForm({
     },
   });
 
+  const judgeKeyRegistration = register("judge_key_id");
   const judgeKeyIdValue = useWatch({ control, name: "judge_key_id" });
   const judgeModelValue = useWatch({ control, name: "judge_model" });
   const judgeKeyId = judgeKeyIdValue ? Number(judgeKeyIdValue) : null;
   const activeKey = keys.find((keyItem) => keyItem.id === judgeKeyId) ?? null;
   const modelsQuery = useKeyModels(judgeKeyId, unlocked);
   const models = modelsQuery.data ?? [];
+  const refreshingModels =
+    refreshModels.isPending && refreshModels.variables === judgeKeyId;
+
+  function handleRefreshModels() {
+    if (!judgeKeyId) {
+      return;
+    }
+    setModelFeedback(null);
+    refreshModels.mutate(judgeKeyId, {
+      onSuccess: (items) => {
+        setModelFeedback({
+          tone: "success",
+          message: `Model list refreshed. ${items.length} ${
+            items.length === 1 ? "model" : "models"
+          } returned.`,
+        });
+      },
+      onError: (error) => {
+        setModelFeedback({
+          tone: "danger",
+          message: `The model list did not refresh. ${describeErrorWithNextStep(error)}`,
+        });
+      },
+    });
+  }
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);
@@ -291,7 +331,15 @@ function EditProjectForm({
             id="edit-project-key"
             disabled={!unlocked}
             invalid={Boolean(errors.judge_key_id)}
-            {...register("judge_key_id")}
+            {...judgeKeyRegistration}
+            onChange={(event) => {
+              judgeKeyRegistration.onChange(event);
+              setModelFeedback(null);
+              setValue("judge_model", "", {
+                shouldDirty: true,
+                shouldValidate: false,
+              });
+            }}
           >
             <option value="">No default key</option>
             {keys.map((keyItem) => (
@@ -310,6 +358,7 @@ function EditProjectForm({
         error={errors.judge_model?.message}
       >
         <ModelCombobox
+          key={judgeKeyId ?? "no-key"}
           id="edit-project-model"
           models={models.map((model) => ({ id: model.id, name: model.name }))}
           value={judgeModelValue ?? ""}
@@ -318,18 +367,27 @@ function EditProjectForm({
           }
           groupLabel={activeKey ? `${providerLabel(activeKey.provider)} models` : "Models"}
           loading={unlocked && modelsQuery.isLoading}
+          loaded={unlocked && Boolean(activeKey) && modelsQuery.isSuccess}
           error={
-            unlocked && modelsQuery.isError ? describeError(modelsQuery.error) : null
+            unlocked && modelsQuery.isError
+              ? describeErrorWithNextStep(modelsQuery.error)
+              : null
           }
           disabled={!unlocked || !activeKey}
-          emptyMessage="Choose a stored key to load its models."
+          emptyMessage={
+            activeKey
+              ? "The provider returned no models for this key."
+              : "Choose a stored key to load its models."
+          }
           invalid={Boolean(errors.judge_model)}
+          onRefresh={unlocked && judgeKeyId ? handleRefreshModels : undefined}
+          onRetry={unlocked && judgeKeyId ? handleRefreshModels : undefined}
+          refreshing={refreshingModels}
+          describedBy={
+            errors.judge_model?.message ? "edit-project-model-error" : undefined
+          }
+          feedback={modelFeedback}
         />
-        {errors.judge_model?.message ? (
-          <p className="text-[12px] leading-[1.4] text-danger">
-            {errors.judge_model.message}
-          </p>
-        ) : null}
       </Field>
       <Field
         id="edit-project-evaluator"

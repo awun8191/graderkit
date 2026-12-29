@@ -36,12 +36,18 @@ NEXT_PUBLIC_USE_MOCKS=1 npm run dev
 NEXT_PUBLIC_USE_MOCKS=1 npm run build && npm run start
 ```
 
-The value is read at build time for client bundles, so rebuild after you change
-it. When the switch is off, the typed client calls the real `/api/v1` proxy with
-no mock code in the request path. The mock state starts with a demo workspace:
-an unlocked vault, three keys, three projects, datasets, evaluators, runs and
-human ratings. The passphrase for the demo vault is `graderkit-demo`. Mock
-state lives in memory and resets when the page reloads.
+The value is read at build time, so rebuild after you change it. Only `1`
+turns mocks on; unset, `0` and any other value keep them off. When the switch
+is off, the mock handler and fixtures are left out of the build and the typed
+client calls the real `/api/v1` proxy. Each build runs
+`scripts/check-mock-isolation.mjs` to verify that no mock fixture strings are
+in the default `.next` output. Run it alone with
+`npm run check:mock-isolation`. The mock state starts with a demo
+workspace: an unlocked vault, three keys, three projects, datasets, evaluators,
+runs and human ratings. The passphrase for the demo vault is
+`graderkit-demo`. Mock state lives in memory and resets when the page reloads.
+The mock model catalog uses synthetic `demo-*` placeholders, not a snapshot of
+a provider catalog.
 
 ## Tests
 
