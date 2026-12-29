@@ -56,13 +56,20 @@ async def request_json(
     headers: dict[str, str],
     timeout_s: float,
     action: str,
+    params: dict[str, Any] | None = None,
     body: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     async def do_request() -> dict[str, Any]:
         timeout = httpx.Timeout(timeout_s, connect=10.0)
         try:
             async with httpx.AsyncClient(timeout=timeout) as client:
-                response = await client.request(method, url, headers=headers, json=body)
+                response = await client.request(
+                    method,
+                    url,
+                    headers=headers,
+                    params=params,
+                    json=body,
+                )
         except httpx.TimeoutException:
             raise ProviderError(
                 "unavailable",

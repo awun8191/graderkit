@@ -238,8 +238,34 @@ Rules:
   `retryable` and an optional `retry_after` value.
 - Retry only `rate_limit` and `unavailable`: three attempts total, backoff
   1, 2 and 4 seconds with jitter. Do not retry `auth` or `invalid_request`.
+- Model lists come live from each provider's model-listing endpoint. There is
+  no static fallback list. Only chat-capable models are returned, IDs are
+  deduplicated and the result is deterministic.
+- Pagination is followed until complete: OpenAI uses `after` with `last_id`
+  and `has_more`; OpenRouter uses `offset`/`limit` with `total_count`, then
+  `links.next` query parameters when `total_count` is absent; Anthropic uses
+  `limit=1000`, `after_id`, `has_more` and `last_id`; Google uses
+  `pageSize=1000`, `pageToken` and `nextPageToken`.
+- Non-chat models are skipped where the payload identifies them. A shared
+  media-generation marker set (image, Imagen, Nano Banana, Lyria, music, Veo,
+  video, Sora, Gemini Omni) is applied consistently across adapters, alongside
+  other non-chat families. Google requires `generateContent` in
+  `supportedGenerationMethods`; because the Google Model has no modality
+  field, it also uses `name` ID and `displayName` markers to exclude TTS,
+  transcription, media generation, Live/native-audio, audio, speech,
+  embeddings, robotics, computer-use, deep-research and AQA products.
+  OpenRouter applies the media-generation markers first, then requires
+  `/api/v1/chat/completions` in `endpoints` when present; otherwise it checks
+  `architecture.output_modalities`/`modality` for text output, then
+  `supported_parameters` for chat parameters, then the ID fallback. This
+  keeps chat-capable audio and router models such as `openai/gpt-audio` and
+  `openrouter/auto` while dropping media-generation IDs that advertise the
+  chat endpoint. OpenAI excludes known non-chat families plus Live and Codex
+  models that do not support Chat Completions. Xiaomi excludes known
+  audio-only IDs.
+- Every provider's model list is deduplicated and sorted by ID.
 - The model list is cached in memory for each key for 10 minutes.
-  `refresh=true` bypasses the cache.
+  `refresh=true` bypasses the cache and replaces it with the fresh list.
 - The decrypted key is a local variable for one call. It is never put in a
   log line, an exception message or a response.
 - Tests set a base URL override per provider

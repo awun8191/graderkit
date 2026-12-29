@@ -203,7 +203,15 @@ def test_key_test_failure_is_200_with_error(unlocked_client):
         (
             "google",
             "https://mock.google.test/v1beta/models",
-            {"models": [{"name": "models/m1", "displayName": "M1"}]},
+            {
+                "models": [
+                    {
+                        "name": "models/m1",
+                        "displayName": "M1",
+                        "supportedGenerationMethods": ["generateContent"],
+                    }
+                ]
+            },
             {"x-goog-api-key": API_KEY},
         ),
     ],
@@ -276,6 +284,30 @@ def test_list_models_and_cache(unlocked_client):
             ]
         }
         assert API_KEY not in response.text
+
+
+def test_refresh_bypasses_cache_and_updates_list(unlocked_client):
+    key_id = _create_key(unlocked_client).json()["id"]
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get("https://mock.openai.test/v1/models").mock(
+            side_effect=[
+                httpx.Response(200, json={"data": [{"id": "gpt-old"}]}),
+                httpx.Response(200, json={"data": [{"id": "gpt-new"}]}),
+            ]
+        )
+        first = unlocked_client.get(f"/api/v1/keys/{key_id}/models")
+        cached = unlocked_client.get(f"/api/v1/keys/{key_id}/models")
+        refreshed = unlocked_client.get(
+            f"/api/v1/keys/{key_id}/models",
+            params={"refresh": "true"},
+        )
+        cached_after_refresh = unlocked_client.get(f"/api/v1/keys/{key_id}/models")
+
+    assert route.call_count == 2
+    assert [item["id"] for item in first.json()["items"]] == ["gpt-old"]
+    assert cached.json() == first.json()
+    assert [item["id"] for item in refreshed.json()["items"]] == ["gpt-new"]
+    assert cached_after_refresh.json() == refreshed.json()
 
 
 def test_list_models_provider_error_is_502(unlocked_client):
